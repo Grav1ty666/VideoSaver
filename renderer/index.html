@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>VideoSaver</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 标题栏（Office 2016：快速访问工具栏 + 文档标题 + 窗口控制） -->
+  <div id="titlebar">
+    <div id="qat">
+      <button class="qat-btn" id="qat-new" data-i18n-title="newTab" title="新建标签" aria-label="新建标签">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="qat-btn" id="qat-back" data-i18n-title="back" title="后退" aria-label="后退">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </button>
+      <button class="qat-btn" id="qat-forward" data-i18n-title="forward" title="前进" aria-label="前进">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+      <button class="qat-btn" id="qat-reload" data-i18n-title="reload" title="刷新" aria-label="刷新">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button class="qat-btn" id="qat-save" title="已保存视频" aria-label="已保存视频">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      </button>
+      <span class="qat-sep"></span>
+    </div>
+    <div id="title-text">VideoSaver</div>
+    <div id="window-controls">
+      <button id="win-min" class="win-ctl" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="6" y1="17" x2="18" y2="17"/></svg>
+      </button>
+      <button id="win-max" class="win-ctl" title="最大化" aria-label="最大化">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+      </button>
+      <button id="win-close" class="win-ctl win-close" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Ribbon 选项卡行（Office 2016 深蓝） -->
+  <div id="ribbon-tabs-row">
+    <button class="ribbon-file" id="file-button">文件</button>
+    <div class="ribbon-tabs" id="ribbon-tabs">
+        <button class="ribbon-tab active" data-ribbon="home">开始</button>
+        <button class="ribbon-tab" data-ribbon="tools">工具</button>
+    </div>
+    <div class="ribbon-help" data-i18n-title="help" title="帮助">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1 1-1 1.8"/><line x1="12" y1="16" x2="12" y2="16.5"/></svg>
+    </div>
+  </div>
+
+  <!-- 文件 Backstage 视图（点击“文件”进入，仿 Word） -->
+  <div id="backstage" class="backstage hidden">
+    <div class="backstage-nav">
+      <button class="bs-back" id="bs-back" title="返回" aria-label="返回">
+        <span class="back-arrow">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </span>
+      </button>
+      <button class="bs-nav-item active" data-bs="info"><span data-i18n="bsInfo">信息</span></button>
+      <button class="bs-nav-item" data-bs="library"><span data-i18n="library">已下载内容</span></button>
+      <button class="bs-nav-item" data-bs="history"><span data-i18n="historyTitle">浏览历史</span></button>
+      <button class="bs-nav-item" data-bs="settings"><span data-i18n="settings">设置</span></button>
+      <button class="bs-nav-item" data-bs="appearance"><span data-i18n="appearance">外观</span></button>
+      <div class="bs-nav-sep"></div>
+      <button class="bs-nav-item danger" data-bs="quit"><span data-i18n="quit">退出</span></button>
+    </div>
+    <div class="backstage-content">
+      <div class="bs-content-inner" id="bs-content"></div>
+    </div>
+  </div>
+
+  <!-- 功能区（ribbon） -->
+  <div id="ribbon">
+    <!-- 开始 -->
+    <div class="ribbon-panel active" data-panel="home">
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn" id="btn-back" data-i18n-title="back" title="后退">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
+            <span class="rb-txt" data-i18n="back">后退</span>
+          </button>
+          <button class="rb-btn" id="btn-forward" data-i18n-title="forward" title="前进">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+            <span class="rb-txt" data-i18n="forward">前进</span>
+          </button>
+          <button class="rb-btn" id="btn-reload" data-i18n-title="reload" title="刷新">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span>
+            <span class="rb-txt" data-i18n="reload">刷新</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpNav">导航</div>
+        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+      </div>
+      <div class="ribbon-group grow">
+        <div class="group-btns">
+          <input id="address" type="text" data-i18n-ph="addressPh" placeholder="输入网址或搜索内容" spellcheck="false" />
+          <button class="rb-btn" id="btn-go">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+            <span class="rb-txt" data-i18n="go">前往</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpAddr">地址</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn primary" id="btn-sniff-download">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span class="rb-txt"><span data-i18n="sniffDownload">一键嗅探下载</span><span id="sniff-badge" class="badge hidden">0</span></span>
+          </button>
+          <button class="rb-btn" id="btn-ribbon-tasks" data-i18n-title="taskTitle" title="下载任务">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg></span>
+            <span class="rb-txt" data-i18n="tasks">下载任务</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpDl">下载</div>
+        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+      </div>
+    </div>
+
+    <!-- 工具（合并 插入 / 视图 / 工具 全部功能） -->
+    <div class="ribbon-panel" data-panel="tools">
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn" id="btn-ribbon-sniff" data-i18n-title="sniffTitle" title="嗅探结果">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            <span class="rb-txt" data-i18n="sniff">嗅探结果</span>
+          </button>
+          <button class="rb-btn" id="btn-ribbon-history" data-i18n-title="historyTitle" title="浏览历史">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span>
+            <span class="rb-txt" data-i18n="historyTitle">浏览历史</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpMedia">媒体</div>
+        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+      </div>
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn" id="btn-ribbon-library" data-i18n-title="library" title="已下载内容">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M6 6h.01M10 6h.01M14 6h.01"/></svg></span>
+            <span class="rb-txt" data-i18n="library">已下载</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpContent">内容</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn" id="btn-ribbon-theme" data-i18n-title="theme" title="夜间模式">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+            <span class="rb-txt" data-i18n="theme">夜间模式</span>
+          </button>
+          <button class="rb-btn" id="btn-ribbon-fullscreen" data-i18n-title="fullscreen" title="全屏">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg></span>
+            <span class="rb-txt" data-i18n="fullscreen">全屏</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpView">显示</div>
+        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+      </div>
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn" id="btn-ribbon-cast" data-i18n-title="cast" title="投屏">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 11a4 4 0 0 1 4-4"/></svg></span>
+            <span class="rb-txt" data-i18n="cast">投屏</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpCast">投屏</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="group-btns">
+          <button class="rb-btn" id="btn-settings" data-i18n-title="settings" title="设置">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="rb-txt" data-i18n="settings">设置</span>
+          </button>
+          <button class="rb-btn" id="btn-ribbon-appearance" data-i18n-title="appearance" title="外观">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="11" r="2.5"/><circle cx="8.5" cy="8" r="2.5"/><circle cx="6.5" cy="14" r="2.5"/><path d="M12 22a10 10 0 1 1 0-20c4 0 7.5 2.5 9 6-3 .5-5 2-6.5 4.5C13 15.5 12.5 18.5 12 22z"/></svg></span>
+            <span class="rb-txt" data-i18n="appearance">外观</span>
+          </button>
+          <button class="rb-btn" id="btn-ribbon-newtab" data-i18n-title="newTab" title="新建标签">
+            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+            <span class="rb-txt" data-i18n="newTab">新建标签</span>
+          </button>
+        </div>
+        <div class="group-label" data-i18n="grpTool">工具</div>
+        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 标签页栏 -->
+  <div id="tabbar">
+    <div id="tabs"></div>
+    <button id="btn-new-tab" class="tab-add" data-i18n-title="newTab" title="新标签页" aria-label="新标签页">+</button>
+  </div>
+
+  <!-- 页面加载进度条（覆盖在浏览器区域顶部，不占布局） -->
+  <div id="progress-wrap"><div id="page-progress"></div></div>
+
+  <!-- 浏览器区域（多标签 webview 容器，由 renderer.js 动态创建） -->
+  <div id="webviews"></div>
+
+  <!-- 嗅探结果面板（由顶部工具栏“面板”组打开） -->
+  <div id="sniff-overlay" class="overlay hidden">
+    <div class="settings-card panel-card">
+      <div class="settings-head">
+        <span class="ph-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <span data-i18n="sniffTitle">嗅探结果</span>
+        <button id="btn-clear" class="mini" data-i18n="clear">清空</button>
+        <button id="btn-sniff-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <div id="sniff-list" class="panel-body">
+        <div class="empty" data-i18n="sniffEmpty">播放页面中的视频后，这里会自动出现嗅探到的链接（广告已自动过滤）</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下载任务面板 -->
+  <div id="task-overlay" class="overlay hidden">
+    <div class="settings-card panel-card">
+      <div class="settings-head">
+        <span class="ph-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+        <span data-i18n="taskTitle">下载任务</span>
+        <button id="btn-task-clear" class="mini" data-i18n="taskClear">清空</button>
+        <button id="btn-task-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <div id="task-list" class="panel-body">
+        <div class="empty" data-i18n="taskEmpty">暂无下载任务</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 浏览历史面板 -->
+  <div id="history-overlay" class="overlay hidden">
+    <div class="settings-card panel-card">
+      <div class="settings-head">
+        <span class="ph-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span>
+        <span data-i18n="historyTitle">浏览历史</span>
+        <button id="btn-history-clear" class="mini" data-i18n="historyClear">清空历史</button>
+        <button id="btn-history-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <div id="history-list" class="panel-body">
+        <div class="empty" data-i18n="historyEmpty">暂无浏览记录</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置面板 -->
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="settings-card">
+      <div class="settings-head">
+        <span data-i18n="settingsTitle">设置</span>
+        <button id="btn-settings-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <div class="settings-body">
+        <div class="setting-row">
+          <label data-i18n="themeLabel">主题</label>
+          <select id="set-theme" class="set-input">
+            <option value="light" data-i18n="themeLight">浅色</option>
+            <option value="dark" data-i18n="themeDark">深色</option>
+            <option value="system" data-i18n="themeSystem">跟随系统</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label data-i18n="lang">语言</label>
+          <select id="set-lang" class="set-input">
+            <option value="zh" data-i18n="langZh">中文</option>
+            <option value="en" data-i18n="langEn">English</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label data-i18n="homepage">浏览器首页</label>
+          <input type="text" id="set-homepage" class="set-input" />
+        </div>
+        <div class="setting-row">
+          <label data-i18n="skipAds">自动跳过广告</label>
+          <label class="switch"><input type="checkbox" id="set-skip" /><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <label data-i18n="setFontZh">中文字体</label>
+          <select id="set-fontzh" class="set-input font-select"><option value="">（系统默认）</option></select>
+        </div>
+        <div class="setting-row">
+          <label data-i18n="setFontEn">英文字体</label>
+          <select id="set-fonten" class="set-input font-select"><option value="">（系统默认）</option></select>
+        </div>
+        <div class="setting-row">
+          <label data-i18n="adThreshold">广告判定时长(秒)</label>
+          <input type="number" id="set-threshold" class="set-input narrow" min="10" max="600" />
+        </div>
+        <div class="setting-row">
+          <label data-i18n="cache">浏览器缓存</label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="cache-size" class="cache-size">—</span>
+            <button id="btn-cache-clear" class="mini" data-i18n="clearCache">清除缓存</button>
+          </div>
+        </div>
+        <div class="setting-row note-row">
+          <span id="cache-path" class="cache-path" data-i18n="cachePath">缓存目录：—</span>
+        </div>
+      </div>
+      <div class="settings-foot">
+        <button id="btn-settings-reset" class="mini" data-i18n="reset">恢复默认</button>
+        <button id="btn-settings-save" class="mini primary" data-i18n="save">保存</button>
+        <button id="btn-settings-ok" class="mini" data-i18n="close">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 已下载内容面板 -->
+  <div id="library-overlay" class="overlay hidden">
+    <div class="settings-card library-card">
+      <div class="settings-head">
+        <span data-i18n="libraryTitle">已下载内容</span>
+        <div class="head-actions">
+          <button id="btn-library-clear" class="mini danger" data-i18n="clearAll">一键清除</button>
+          <button id="btn-library-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+        </div>
+      </div>
+      <div id="library-list" class="library-body">
+        <div class="empty" data-i18n="libraryEmpty">暂无已下载视频</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本地视频播放器 -->
+  <div id="player-overlay" class="overlay hidden">
+    <div class="player-card">
+      <div class="settings-head">
+        <span id="player-name" class="player-name"></span>
+        <button id="btn-player-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <video id="player-video" class="player-video" controls autoplay playsinline></video>
+    </div>
+  </div>
+
+  <!-- 删除确认弹窗 -->
+  <div id="del-overlay" class="overlay hidden">
+    <div class="settings-card del-card">
+      <div class="settings-head">
+        <span data-i18n="delTitle">删除已下载视频</span>
+        <button id="btn-del-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <div class="del-body">
+        <div id="del-name" class="del-name"></div>
+        <div class="del-ask" data-i18n="delAsk">是否同时删除本地视频文件？</div>
+        <div class="del-actions">
+          <button id="btn-del-with-file" class="mini danger" data-i18n="delWithFile">删除文件</button>
+          <button id="btn-del-record-only" class="mini" data-i18n="delRecordOnly">仅移除记录</button>
+          <button id="btn-del-cancel" class="mini" data-i18n="cancel">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 投屏面板 -->
+  <div id="cast-overlay" class="overlay hidden">
+    <div class="settings-card cast-card">
+      <div class="settings-head">
+        <span><span data-i18n="castTitle">投屏到设备</span><span id="cast-media-name" class="cast-media-name"></span></span>
+        <button id="btn-cast-close" class="icon-btn small" data-i18n-title="close" title="关闭" aria-label="关闭">×</button>
+      </div>
+      <div class="cast-body">
+        <!-- 搜索状态行 -->
+        <div class="cast-scan-row">
+          <span class="cast-spinner" id="cast-spinner"></span>
+          <span id="cast-scan-text" data-i18n="castScanning">正在搜索局域网投屏设备（DLNA / AirPlay）...</span>
+          <button id="btn-cast-rescan" class="mini" data-i18n="castRescan">重新搜索</button>
+        </div>
+        <!-- 设备列表 -->
+        <div id="cast-device-list" class="cast-device-list"></div>
+        <!-- 手动 IP 直连（兜底） -->
+        <div class="cast-manual-row">
+          <input id="cast-ip-input" type="text" data-i18n-ph="castIpPh" placeholder="手动输入电视 IP，如 192.168.1.100" spellcheck="false" />
+          <button id="btn-cast-connect-ip" class="mini primary" data-i18n="castConnect">直连</button>
+        </div>
+        <!-- 网络环境警告 -->
+        <div id="cast-net-warn" class="cast-net-warn hidden"></div>
+        <!-- 故障排查指引 -->
+        <div id="cast-trouble" class="cast-trouble hidden">
+          <div class="cast-trouble-title" data-i18n="castTroubleTitle">搜索不到设备？请按顺序排查：</div>
+          <ol>
+            <li data-i18n="castT1">确认电脑与电视处于同一个局域网（同一路由器）</li>
+            <li data-i18n="castT2">路由器关闭「AP 隔离」，2.4G / 5G 频段不要互相隔离</li>
+            <li data-i18n="castT3">关闭 VPN、系统代理、加速器类软件后重试</li>
+            <li data-i18n="castT4">Windows 网络设置改为「专用网络」（公用网络会拦截发现协议）</li>
+            <li data-i18n="castT5">打开电视的「多屏互动 / 投屏 / DLNA」开关，然后在上方手动输入电视 IP 直连</li>
+          </ol>
+        </div>
+        <!-- 日志 -->
+        <div class="cast-log-row">
+          <button id="btn-cast-logs" class="mini" data-i18n="castShowLogs">显示探测日志</button>
+        </div>
+        <pre id="cast-log-view" class="cast-log-view hidden"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- 投屏控制条 -->
+  <div id="cast-bar" class="cast-bar hidden">
+    <div class="cast-bar-info">
+      <span class="cast-bar-icon">📺</span>
+      <span id="cast-bar-device"></span>
+      <span id="cast-bar-title" class="cast-bar-title"></span>
+      <span id="cast-bar-state" class="cast-bar-state"></span>
+    </div>
+    <div class="cast-bar-progress">
+      <span id="cast-bar-pos">0:00</span>
+      <input id="cast-seek" type="range" min="0" max="100" value="0" step="1" />
+      <span id="cast-bar-dur">0:00</span>
+    </div>
+    <div class="cast-bar-controls">
+      <button id="btn-cast-playpause" class="mini" title="播放/暂停">⏯</button>
+      <span class="cast-vol-wrap">🔊<input id="cast-volume" type="range" min="0" max="100" value="30" step="1" /></span>
+      <button id="btn-cast-stopcast" class="mini danger" data-i18n="castStop">停止投屏</button>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

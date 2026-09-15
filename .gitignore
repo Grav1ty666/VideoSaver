@@ -1,0 +1,12 @@
+# 依赖
+node_modules/
+
+# 打包产物（安装包见 GitHub Releases）
+dist/
+
+# 本地自带的 Node 工具链，不入库
+build/node/
+
+# 构建日志
+build/*.log
+build/*.err
