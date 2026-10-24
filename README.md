@@ -1,8 +1,19 @@
 # VideoSaver — M3U8 嗅探浏览器
 
+[![Latest Release](https://img.shields.io/github/v/release/Grav1ty666/VideoSaver?label=release&style=for-the-badge)](https://github.com/Grav1ty666/VideoSaver/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/Grav1ty666/VideoSaver/total?label=downloads&style=for-the-badge)](https://github.com/Grav1ty666/VideoSaver/releases)
+
 内置浏览器的视频嗅探下载工具（Electron）。在内置浏览器中打开视频网页并播放，软件会自动嗅探页面请求中的 m3u8 / mp4 / flv 等视频链接，点击"一键嗅探下载"即可选择保存位置并下载为 MP4。
 
 当前版本：**4.4.2**（更新内容见 `CHANGELOG.md`）
+
+## Releases / 下载
+
+- [下载最新稳定版](https://github.com/Grav1ty666/VideoSaver/releases/latest)：Windows x64 安装包
+- [查看全部版本](https://github.com/Grav1ty666/VideoSaver/releases)：稳定版与 Beta 历史版本
+- 每个 Release 均包含对应版本的更新日志和 `SHA256SUMS.txt` 校验文件
+
+> 安装包当前未进行代码签名，Windows SmartScreen 可能显示未知发布者提示。
 
 ## 功能
 
