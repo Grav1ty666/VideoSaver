@@ -1,21 +1,32 @@
-# VideoSaver — M3U8 嗅探浏览器
+# VideoSaver
+
+VideoSaver 是一个面向 Windows x64 的视频下载工具。它内置 Chromium，可在播放网页视频时发现媒体链接，并将支持的视频保存为 MP4。
 
 [![Latest Release](https://img.shields.io/github/v/release/Grav1ty666/VideoSaver?label=release&style=for-the-badge)](https://github.com/Grav1ty666/VideoSaver/releases/latest)
 [![Total Downloads](https://img.shields.io/github/downloads/Grav1ty666/VideoSaver/total?label=downloads&style=for-the-badge)](https://github.com/Grav1ty666/VideoSaver/releases)
 
-内置浏览器的视频嗅探下载工具（Electron）。在内置浏览器中打开视频网页并播放，软件会自动嗅探页面请求中的 m3u8 / mp4 / flv 等视频链接，点击"一键嗅探下载"即可选择保存位置并下载为 MP4。
+[下载 Windows 版](https://github.com/Grav1ty666/VideoSaver/releases/latest) · [下载与运行](#下载与运行) · [使用方法](#使用方法) · [源码与开发](#源码与开发) · [使用范围](#使用范围) · [反馈与贡献](#反馈与贡献)
 
-当前版本：**4.4.2**（更新内容见 `CHANGELOG.md`）
+## 关于本仓库
 
-## Releases / 下载
+本仓库维护 Electron 应用源码、Windows 安装包构建配置和更新记录。面向普通用户的已打包版本见 [GitHub Releases](https://github.com/Grav1ty666/VideoSaver/releases)；开发者可从源码运行。
+
+## 下载与运行
 
 - [下载最新稳定版](https://github.com/Grav1ty666/VideoSaver/releases/latest)：Windows x64 安装包
 - [查看全部版本](https://github.com/Grav1ty666/VideoSaver/releases)：稳定版与 Beta 历史版本
-- 每个 Release 均包含对应版本的更新日志和 `SHA256SUMS.txt` 校验文件
+- 发布说明中提供更新记录；下载后可按 Releases 中的 `SHA256SUMS.txt` 核对文件
 
 > 安装包当前未进行代码签名，Windows SmartScreen 可能显示未知发布者提示。
 
-## 功能
+## 使用方法
+
+1. 在地址栏输入视频网页地址并回车
+2. 点击页面中的播放按钮，底部"嗅探结果"面板会出现捕获的链接
+3. 点击"一键嗅探下载"（或列表中某条的"下载"按钮）
+4. 选择保存位置（默认 .mp4），等待下载、合并、转换完成
+
+## 主要功能
 
 - 内置 Chromium 浏览器：地址栏、前进/后退/刷新，弹窗自动在当前页打开
 - 自动嗅探：拦截网络请求，识别 `.m3u8`（含按 Content-Type 识别）及 `.mp4`/`.flv` 等直链
@@ -28,12 +39,11 @@
 - 下载时弹出保存对话框选择位置，默认 MP4 格式；显示实时进度，支持取消
 - 独立启动窗（splash）与「已下载内容 / 浏览历史 / 设置」面板
 
-## 环境要求
+## 源码与开发
 
-- Windows x64（打包目标平台）
-- Node.js 18+ 与 npm（仅开发/打包需要，运行时已随 Electron 打包，用户无需安装）
+开发和打包需要 Node.js 18+ 与 npm；安装发布版的用户无需另装 Node.js。
 
-## 安装与运行
+### 从源码运行
 
 ```powershell
 npm install
@@ -46,7 +56,7 @@ npm start
 > npm install
 > ```
 
-## 打包安装包
+### 构建安装包
 
 ```powershell
 npm run dist
@@ -58,14 +68,7 @@ npm run dist
 - 构建不配置代码签名，因此 electron-builder 不会下载 winCodeSign，未签名安装包在目标机器可正常安装使用（仅会触发 SmartScreen 提示）。
 - `build/vc_redist.x64.exe` 是打包必需的外部资源（随 `extraResources` 一起进安装包），已入库。
 
-## 使用方法
-
-1. 在地址栏输入视频网页地址并回车
-2. 点击页面中的播放按钮，底部"嗅探结果"面板会出现捕获的链接
-3. 点击"一键嗅探下载"（或列表中某条的"下载"按钮）
-4. 选择保存位置（默认 .mp4），等待下载、合并、转换完成
-
-## 项目结构
+### 项目结构
 
 ```
 main.js             主进程：窗口、splash、IPC、历史/设置，嗅探与下载调度
@@ -85,12 +88,14 @@ CHANGELOG.md        版本更新日志
 
 `node_modules/`、`dist/`、`build/node/`（本地便携 Node 工具链）与构建日志已在 `.gitignore` 中忽略。
 
-## 说明与限制
+## 使用范围
 
-- 仅支持 HLS（m3u8）明文流与 AES-128 加密流；Widevine 等 DRM 内容无法下载
+- HLS（m3u8）支持明文流和 AES-128 流；不支持 Widevine 等 DRM 保护内容
 - blob: 地址本身不是真实视频地址，软件嗅探的是其背后的 m3u8 网络请求，正常播放即可捕获
 - 请仅下载您有权保存的内容，遵守目标网站的服务条款与版权法规
 
----
+## 反馈与贡献
+
+欢迎在 [GitHub Issues](https://github.com/Grav1ty666/VideoSaver/issues) 提交问题或建议。反馈播放或下载问题时，请说明 VideoSaver 版本、Windows 版本、复现步骤及现象；不要上传含 Cookie、令牌或私人链接的请求日志。
 
 Copyright © 2026 mali040929@gmail.com
