@@ -1,13 +1,15 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  onSnifferPage: (cb) => ipcRenderer.on('sniffer-page', (_event, page) => cb(page)),
   onM3u8Found: (cb) => ipcRenderer.on('m3u8-found', (e, d) => cb(d)),
   onM3u8Info: (cb) => ipcRenderer.on('m3u8-info', (e, d) => cb(d)),
   onOpenUrl: (cb) => ipcRenderer.on('open-url', (e, url) => cb(url)),
   onOpenUrlBg: (cb) => ipcRenderer.on('open-url-bg', (e, url) => cb(url)),
   downloadM3u8: (data) => ipcRenderer.invoke('download-m3u8', data),
   cancelDownload: (id) => ipcRenderer.send('cancel-download', id),
-  resetSniffer: () => ipcRenderer.send('reset-sniffer'),
+  selectSnifferTab: (id, restart = false) => ipcRenderer.send('select-sniffer-tab', id, restart),
+  resetSniffer: (page) => ipcRenderer.send('reset-sniffer', page),
   onProgress: (cb) => ipcRenderer.on('download-progress', (e, d) => cb(d)),
   onDone: (cb) => ipcRenderer.on('download-done', (e, d) => cb(d)),
   onError: (cb) => ipcRenderer.on('download-error', (e, d) => cb(d)),

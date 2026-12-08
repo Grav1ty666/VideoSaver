@@ -19,11 +19,9 @@ const config = {
     'package.json',
     'main.js',
     'preload.js',
-    'splash-preload.js',
     'cast.js',
     'downloader.js',
     'renderer/**/*',
-    'splash.html',
     'app.ico',
     'app.png',
     'node_modules/ffmpeg-static/**'

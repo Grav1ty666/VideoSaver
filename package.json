@@ -1,6 +1,6 @@
 {
   "name": "videosaver",
-  "version": "4.4.2",
+  "version": "4.5.0",
   "productName": "VideoSaver",
   "description": "内置浏览器的 m3u8 嗅探下载器",
   "main": "main.js",
@@ -29,11 +29,9 @@
       "package.json",
       "main.js",
       "preload.js",
-      "splash-preload.js",
       "cast.js",
       "downloader.js",
       "renderer/**/*",
-      "splash.html",
       "app.ico",
       "app.png",
       "node_modules/ffmpeg-static/**"

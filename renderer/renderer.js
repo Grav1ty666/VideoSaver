@@ -1,5 +1,5 @@
 // 全局运行时错误兜底：任何未捕获异常/未处理的 Promise 拒绝都打印到控制台，
-// 便于排查（启动加载页已移除，改为独立的 splash 窗口，故这里仅做日志兜底）
+// 便于排查（记录渲染进程启动错误）
 function __showStartupError(msg) {
   console.error('[启动错误] ' + msg);
 }
@@ -36,10 +36,16 @@ let settings = { ...DEFAULT_SETTINGS };
 // ---------------- 多语言 ----------------
 const I18N = {
   zh: {
+    sniffEmptyHint: '播放网页上的视频后，检测到的链接会显示在这里。',
+    taskEmptyHint: '使用「一键嗅探下载」或从嗅探结果中添加视频。',
+    historyEmptyHint: '访问的网页会显示在这里。',
+    libraryEmptyHint: '下载完成的视频会显示在这里。',
+    castNoDeviceHint: '确认设备与电脑连接同一网络，或输入设备 IP 直连。',
     back: '后退', forward: '前进', reload: '刷新', addressPh: '输入网址或搜索内容',
-    go: '前往', sniffDownload: '一键嗅探下载', settings: '设置',
-    sniffTitle: '嗅探结果', clear: '清空', sniffEmpty: '播放页面中的视频后，这里会自动出现嗅探到的链接（广告已自动过滤）',
+    addressSubmit: '打开网址或搜索', sniffDownload: '一键嗅探下载', settings: '设置',
+    sniffTitle: '嗅探结果', clear: '清空', sniffEmpty: '暂无嗅探结果',
     taskTitle: '下载任务', taskEmpty: '暂无下载任务',
+    downloadIdle: '暂无进行中的下载', downloadSpeed: '速度', downloadSize: '大小', downloadTime: '剩余', downloadPhase: '状态',
     historyTitle: '浏览历史', historyClear: '清空历史', historyEmpty: '暂无浏览记录',
     taskClear: '清空', panelExpand: '展开面板', panelCollapse: '收起面板',
     settingsTitle: '设置', close: '关闭', theme: '夜间模式', appearance: '外观', themeLabel: '主题', themeLight: '浅色', themeDark: '深色', themeSystem: '跟随系统', lang: '语言',
@@ -52,8 +58,8 @@ const I18N = {
     tipSniffAnalyzing: '已嗅探到链接，正在分析时长与画质...',
     tipAnalyzing: '正在分析各链接时长与画质...',
     tipOnlyAds: '嗅探到的均为广告链接，请等待正片开始播放后重试。',
-    tipRefreshing: '正在刷新页面嗅探视频链接，请确保页面开始播放视频...',
-    tipNoSniff: '20 秒内未嗅探到视频链接。请点击页面中的播放按钮后重试。',
+    tipRefreshing: '正在后台尝试静音加载视频，以检测下载链接…',
+    tipNoSniff: '尚未检测到视频链接。如果网站要求手动播放，请点一次网页播放器。',
     tipHomepageSaved: '首页已保存并立即生效。',
     tipSkipSaved: '自动跳过广告设置已保存，下次导航生效。',
     tipThresholdSaved: '广告判定时长已保存，下次导航生效。',
@@ -77,13 +83,19 @@ const I18N = {
     castWarnSuffix: '可能干扰设备发现，建议关闭后重试。',
     castRemoteStopped: '电视端已停止播放', castDisconnected: '投屏连接已断开', castFinished: '播放完成',
     castConnectFail: '连接失败：', castStartFail: '投屏失败：', castIpOk: '直连成功，已添加设备',
-    loading: '正在加载…', grpAct: '操作', grpView: '显示', grpTool: '工具', grpDl: '下载', grpMedia: '媒体', grpContent: '内容', grpCast: '投屏', quit: '退出', castPick: '请先在「已下载内容」中选择要投屏的视频', grpPanel: '面板', bsInfo: '信息', appTag: '视频嗅探下载器', version: '版本', currentPage: '当前页面', bsInfoHint: '在左侧选择「已下载内容」「浏览历史」「设置」等，可管理你的视频与偏好。', tasks: '下载任务', sniff: '嗅探结果', fullscreen: '全屏', help: '帮助'
+    loading: '正在加载…', grpNav: '导航', grpAct: '操作', grpView: '显示', grpTool: '工具', grpDl: '下载', grpMedia: '媒体', grpContent: '内容', grpCast: '投屏', quit: '退出', castPick: '请先在「已下载内容」中选择要投屏的视频', grpPanel: '面板', bsInfo: '信息', appTag: '视频嗅探下载器', version: '版本', currentPage: '当前页面', bsInfoHint: '在左侧选择「已下载内容」「浏览历史」「设置」等，可管理你的视频与偏好。', tasks: '下载任务', sniff: '嗅探结果', fullscreen: '全屏', help: '帮助'
   },
   en: {
+    sniffEmptyHint: 'Play a video on the current page to detect downloadable links.',
+    taskEmptyHint: 'Use One-click Sniff & Download or add a video from the detection results.',
+    historyEmptyHint: 'Pages you visit will appear here.',
+    libraryEmptyHint: 'Completed video downloads will appear here.',
+    castNoDeviceHint: 'Connect your computer and device to the same network, or enter the device IP.',
     back: 'Back', forward: 'Forward', reload: 'Reload', addressPh: 'Enter URL or search',
-    go: 'Go', sniffDownload: 'One-click Sniff & Download', settings: 'Settings',
-    sniffTitle: 'Sniffed', clear: 'Clear', sniffEmpty: 'Sniffed links appear here after the video plays (ads auto-filtered).',
+    addressSubmit: 'Open URL or search', sniffDownload: 'One-click Sniff & Download', settings: 'Settings',
+    sniffTitle: 'Sniffed', clear: 'Clear', sniffEmpty: 'No media detected yet',
     taskTitle: 'Downloads', taskEmpty: 'No downloads yet',
+    downloadIdle: 'No active downloads', downloadSpeed: 'Speed', downloadSize: 'Size', downloadTime: 'Time left', downloadPhase: 'Status',
     historyTitle: 'History', historyClear: 'Clear History', historyEmpty: 'No browsing history',
     taskClear: 'Clear', panelExpand: 'Expand panel', panelCollapse: 'Collapse panel',
     settingsTitle: 'Settings', close: 'Close', theme: 'Dark Mode', appearance: 'Appearance', themeLabel: 'Theme', themeLight: 'Light', themeDark: 'Dark', themeSystem: 'System', lang: 'Language',
@@ -96,8 +108,8 @@ const I18N = {
     tipSniffAnalyzing: 'Links sniffed, analyzing duration & quality...',
     tipAnalyzing: 'Analyzing duration & quality of links...',
     tipOnlyAds: 'Only ads detected; please wait for the main video to start and retry.',
-    tipRefreshing: 'Refreshing to sniff video; make sure the video starts playing...',
-    tipNoSniff: 'No video link sniffed in 20s. Click play on the page and retry.',
+    tipRefreshing: 'Trying to load the video muted to detect download links…',
+    tipNoSniff: 'No video link detected yet. Press Play if the website requires it.',
     tipHomepageSaved: 'Homepage saved and applied now.',
     tipSkipSaved: 'Auto-skip setting saved; applies on next navigation.',
     tipThresholdSaved: 'Ad threshold saved; applies on next navigation.',
@@ -121,7 +133,7 @@ const I18N = {
     castWarnSuffix: 'This may block discovery; consider turning it off.',
     castRemoteStopped: 'TV stopped playback', castDisconnected: 'Cast disconnected', castFinished: 'Playback finished',
     castConnectFail: 'Connect failed: ', castStartFail: 'Cast failed: ', castIpOk: 'Connected, device added',
-    loading: 'Loading…', grpAct: 'Actions', grpView: 'View', grpTool: 'Tools', grpDl: 'Download', grpMedia: 'Media', grpContent: 'Content', grpCast: 'Cast', quit: 'Quit', castPick: 'Pick a video from Downloads first', grpPanel: 'Panel', bsInfo: 'Info', appTag: 'Video sniffer & downloader', version: 'Version', currentPage: 'Current page', bsInfoHint: 'Choose Downloads, History or Settings on the left to manage your videos and preferences.', tasks: 'Downloads', sniff: 'Sniffed', fullscreen: 'Full Screen', help: 'Help'
+    loading: 'Loading…', grpNav: 'Navigation', grpAct: 'Actions', grpView: 'View', grpTool: 'Tools', grpDl: 'Download', grpMedia: 'Media', grpContent: 'Content', grpCast: 'Cast', quit: 'Quit', castPick: 'Pick a video from Downloads first', grpPanel: 'Panel', bsInfo: 'Info', appTag: 'Video sniffer & downloader', version: 'Version', currentPage: 'Current page', bsInfoHint: 'Choose Downloads, History or Settings on the left to manage your videos and preferences.', tasks: 'Downloads', sniff: 'Sniffed', fullscreen: 'Full Screen', help: 'Help'
   }
 };
 
@@ -131,6 +143,14 @@ const APP_EMAIL = 'mali040929@gmail.com';
 function t(key) {
   const dict = I18N[settings.lang] || I18N.zh;
   return dict[key] != null ? dict[key] : (I18N.zh[key] != null ? I18N.zh[key] : key);
+}
+
+function emptyState(icon, title, hint) {
+  return `<div class="empty-state">
+    <span class="empty-state-icon"><svg width="26" height="26" aria-hidden="true"><use href="#vi-${icon}"/></svg></span>
+    <strong data-i18n="${title}">${t(title)}</strong>
+    <p data-i18n="${hint}">${t(hint)}</p>
+  </div>`;
 }
 
 function applyI18n() {
@@ -161,6 +181,7 @@ function applySettings() {
   setSkipEl.checked = !!settings.skipAds;
   setThresholdEl.value = settings.adThreshold;
   applyI18n();
+  refreshDownloadStatus();
 }
 
 function persist() { window.api.saveSettings(settings); }
@@ -168,7 +189,7 @@ function persist() { window.api.saveSettings(settings); }
 // ---------------- 标签页 ----------------
 
 let tabSeq = 0;
-const tabList = [];   // {id, view, tabEl, titleEl, url, lastPageUrl, loading, progress, timer}
+const tabList = []; 
 let activeTab = null;
 
 function activeWebview() { return activeTab ? activeTab.view : null; }
@@ -243,15 +264,15 @@ function finishProgress(tab) {
 function wireWebview(tab) {
   const view = tab.view;
   view.addEventListener('did-start-loading', () => { startProgress(tab); setTabActiveState(tab, activeTab === tab); });
+  view.addEventListener('did-start-navigation', (event) => {
+    if (event.isMainFrame) cancelOneClick(tab);
+  });
   view.addEventListener('did-stop-loading', () => finishProgress(tab));
   view.addEventListener('did-fail-load', () => finishProgress(tab));
   view.addEventListener('did-navigate', (e) => {
     tab.url = e.url;
     if (tab === activeTab) addressInput.value = e.url;
     recordHistory(e.url, getViewTitle(view));
-    // 换网页后自动清空上个网页的嗅探结果
-    if (tab.lastPageUrl && tab.lastPageUrl !== e.url) clearSniffed();
-    tab.lastPageUrl = e.url;
   });
   view.addEventListener('did-navigate-in-page', (e) => {
     if (!e.isMainFrame) return;
@@ -284,28 +305,32 @@ function createTab(url, activate = true) {
   closeEl.innerHTML = '<svg width="14" height="14" aria-hidden="true"><use href="#vi-close"/></svg>';
   tabEl.append(titleEl, closeEl);
 
-  const tab = { id: ++tabSeq, view, tabEl, titleEl, url: target, lastPageUrl: '', loading: false, progress: 0, timer: null };
+  const tab = { id: ++tabSeq, view, tabEl, titleEl, url: target, loading: false, progress: 0, timer: null, sniffPage: null, oneClick: null };
   wireWebview(tab);
   tabEl.addEventListener('click', () => activateTab(tab));
   tabEl.addEventListener('auxclick', (e) => { if (e.button === 1) closeTab(tab); }); // 鼠标中键关闭
   closeEl.addEventListener('click', (e) => { e.stopPropagation(); closeTab(tab); });
 
   tabsEl.appendChild(tabEl);
-  webviewsEl.appendChild(view);
   tabList.push(tab);
+  webviewsEl.appendChild(view);
   if (activate) activateTab(tab);
   else setTabActiveState(tab, false); // 后台新建：立即静音+节流，避免多开卡顿
   return tab;
 }
 
 function activateTab(tab) {
+  if (activeTab && activeTab !== tab) cancelOneClick(activeTab);
   activeTab = tab;
+  window.api.selectSnifferTab(tab.sniffPage?.webContentsId ?? null);
   for (const tb of tabList) {
     tb.tabEl.classList.toggle('active', tb === tab);
     tb.view.classList.toggle('wv-hidden', tb !== tab);
     setTabActiveState(tb, tb === tab);
   }
   addressInput.value = getViewUrl(tab.view) || tab.url || '';
+  tab.tabEl.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+  refreshSniffer();
   renderProgress();
 }
 
@@ -313,6 +338,7 @@ function closeTab(tab) {
   const idx = tabList.indexOf(tab);
   if (idx < 0) return;
   tabList.splice(idx, 1);
+  cancelOneClick(tab);
   if (tab.timer) clearInterval(tab.timer);
   tab.view.remove();
   tab.tabEl.remove();
@@ -371,7 +397,7 @@ function renderHistory(target) {
   const el = target || historyTarget;
   el.innerHTML = '';
   if (!historyItems.length) {
-    el.innerHTML = '<div class="empty">' + t('historyEmpty') + '</div>';
+    el.innerHTML = emptyState('clock', 'historyEmpty', 'historyEmptyHint');
     return;
   }
   for (const h of historyItems) {
@@ -432,29 +458,34 @@ window.api.getHistory().then((items) => {
 
 // ---------------- 嗅探 ----------------
 
-const sniffed = [];        // {url, type, referrer, time, info?}
 const tasks = new Map();   // id -> {el, nameEl, statusEl, barEl, cancelBtn}
 let historyItems = [];
-let waitingOneClick = false;
-
-function isAd(item) {
-  if (item.type !== 'm3u8' || !item.info || !item.info.duration) return false;
-  const maxDur = maxDuration();
-  return item.info.duration < AD_MAX_SECONDS && maxDur >= AD_MAX_SECONDS;
+function sniffItems(tab = activeTab) {
+  return tab?.sniffPage?.items ?? [];
 }
 
-function visibleSniffed() {
-  return sniffed.filter((s) => !isAd(s));
+function tabForGuest(webContentsId) {
+  return tabList.find(({ view }) => {
+    try { return view.getWebContentsId() === webContentsId; } catch { return false; }
+  });
 }
 
-function maxDuration() {
-  return Math.max(0, ...sniffed.filter((s) => s.info).map((s) => s.info.duration || 0));
+function isAd(item, longest) {
+  const duration = item.info?.duration;
+  return item.type === 'm3u8' && duration > 0 && duration < AD_MAX_SECONDS && longest >= AD_MAX_SECONDS;
 }
 
-function updateBadge() {
-  const n = visibleSniffed().length;
-  sniffBadge.textContent = String(n);
-  sniffBadge.classList.toggle('hidden', n === 0);
+function maxDuration(items) {
+  return items.reduce((longest, item) => Math.max(longest, item.info?.duration || 0), 0);
+}
+
+function refreshSniffer() {
+  const items = sniffItems();
+  const longest = maxDuration(items);
+  const visible = items.filter((item) => !isAd(item, longest));
+  renderSniffList(visible, longest);
+  sniffBadge.textContent = String(visible.length);
+  sniffBadge.classList.toggle('hidden', visible.length === 0);
 }
 
 function shortUrl(url) {
@@ -469,37 +500,52 @@ function fmtDur(sec) {
   return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(s).padStart(2, '0');
 }
 
+window.api.onSnifferPage(({ webContentsId, pageId, url }) => {
+  const tab = tabForGuest(webContentsId);
+  if (!tab) return;
+  tab.sniffPage = { webContentsId, pageId, url, items: [] };
+  cancelOneClick(tab);
+  if (tab === activeTab) {
+    window.api.selectSnifferTab(webContentsId);
+    refreshSniffer();
+  }
+});
+
 window.api.onM3u8Found((item) => {
-  sniffed.unshift(item);
-  renderSniffList();
-  updateBadge();
-  if (waitingOneClick) {
-    waitingOneClick = false;
+  const tab = tabForGuest(item.webContentsId);
+  const page = tab?.sniffPage;
+  if (page?.pageId !== item.pageId) return;
+  page.items.unshift(item);
+  if (tab !== activeTab) return;
+  refreshSniffer();
+  if (tab.oneClick?.phase === 'waiting' && tab.oneClick.page === page) {
     addTip(t('tipSniffAnalyzing'));
-    setTimeout(() => {
-      const best = pickBest();
-      if (best) startDownload(best);
-    }, 3000);
+    scheduleDownload(tab, tab.oneClick, 3000);
   }
 });
 
 window.api.onM3u8Info((info) => {
-  const it = sniffed.find((s) => s.url === info.url);
-  if (it) {
-    it.info = info;
-    renderSniffList();
-    updateBadge();
+  const tab = tabForGuest(info.webContentsId);
+  const page = tab?.sniffPage;
+  if (page?.pageId !== info.pageId) return;
+  const item = page.items.find((candidate) => candidate.url === info.url);
+  if (!item) return;
+  item.info = info;
+  if (tab !== activeTab) return;
+  refreshSniffer();
+  if (tab.oneClick?.phase === 'analyze' &&
+      page.items.every((candidate) => candidate.type !== 'm3u8' || candidate.info)) {
+    scheduleDownload(tab, tab.oneClick, 600);
   }
 });
 
-function renderSniffList() {
+function renderSniffList(list, maxDur) {
   sniffList.innerHTML = '';
-  const list = visibleSniffed();
   if (!list.length) {
-    sniffList.innerHTML = '<div class="empty">' + t('sniffEmpty') + '</div>';
+    sniffList.innerHTML = emptyState('search', 'sniffEmpty', 'sniffEmptyHint');
     return;
   }
-  const maxDur = maxDuration();
+  const tab = activeTab;
   for (const item of list) {
     const row = document.createElement('div');
     row.className = 'sniff-item';
@@ -540,21 +586,22 @@ function renderSniffList() {
     const dlBtn = document.createElement('button');
     dlBtn.className = 'mini';
     dlBtn.textContent = t('download');
-    dlBtn.addEventListener('click', () => startDownload(item));
+    dlBtn.addEventListener('click', () => startDownload(tab, item));
 
     row.append(urlEl, copyBtn, dlBtn);
     sniffList.appendChild(row);
   }
 }
 
-function clearSniffed() {
-  sniffed.length = 0;
-  window.api.resetSniffer();
-  renderSniffList();
-  updateBadge();
-}
-
-document.getElementById('btn-clear').addEventListener('click', clearSniffed);
+document.getElementById('btn-clear').addEventListener('click', () => {
+  const tab = activeTab;
+  if (!tab?.sniffPage) return;
+  const { webContentsId, pageId } = tab.sniffPage;
+  cancelOneClick(tab);
+  tab.sniffPage = null;
+  refreshSniffer();
+  window.api.resetSniffer({ webContentsId, pageId });
+});
 
 // ---------------- 面板浮层（由顶部工具栏“面板”组打开） ----------------
 const sniffOverlay = document.getElementById('sniff-overlay');
@@ -579,14 +626,17 @@ document.getElementById('btn-history-close').addEventListener('click', () => clo
 document.getElementById('btn-task-clear').addEventListener('click', () => {
   for (const id of tasks.keys()) window.api.cancelDownload(id);
   tasks.clear();
-  taskList.innerHTML = '<div class="empty">' + t('taskEmpty') + '</div>';
+  refreshDownloadStatus();
+  taskList.innerHTML = emptyState('download', 'taskEmpty', 'taskEmptyHint');
 });
 
 // ---------------- 智能选择（排除广告，同时长选最高画质） ----------------
 
-function pickBest() {
-  const candidates = sniffed.filter((s) => s.type === 'm3u8' && !isAd(s));
-  if (!candidates.length) return sniffed.find((s) => !isAd(s)) || null;
+function pickBest(items) {
+  const longest = maxDuration(items);
+  const eligible = items.filter((item) => !isAd(item, longest));
+  const candidates = eligible.filter((item) => item.type === 'm3u8');
+  if (!candidates.length) return eligible[0] || null;
 
   const withDur = candidates.filter((s) => s.info && s.info.duration > 0);
   if (!withDur.length) return candidates[0];
@@ -610,32 +660,56 @@ function resPixels(res) {
 
 // ---------------- 一键嗅探下载 ----------------
 
+function cancelOneClick(tab) {
+  if (!tab.oneClick) return;
+  clearTimeout(tab.oneClick.timer);
+  tab.oneClick = null;
+}
+
+function scheduleDownload(tab, attempt, delay) {
+  const deadline = Date.now() + delay;
+  if (attempt.deadline <= deadline) return;
+  attempt.deadline = deadline;
+  clearTimeout(attempt.timer);
+  attempt.phase = 'analyze';
+  attempt.timer = setTimeout(() => {
+    if (tab.oneClick !== attempt) return;
+    cancelOneClick(tab);
+    if (tab === activeTab && tab.sniffPage === attempt.page) downloadBest(tab);
+  }, delay);
+}
+
+function downloadBest(tab) {
+  const best = pickBest(sniffItems(tab));
+  if (best) startDownload(tab, best);
+  else addTip(t('tipOnlyAds'));
+}
+
 document.getElementById('btn-sniff-download').addEventListener('click', () => {
-  if (sniffed.length) {
-    const pending = sniffed.some((s) => s.type === 'm3u8' && !s.info);
-    if (pending) {
+  const tab = activeTab;
+  if (!tab || tab.oneClick) return;
+  const items = sniffItems(tab);
+  if (items.length) {
+    if (items.some((item) => item.type === 'm3u8' && !item.info)) {
       addTip(t('tipAnalyzing'));
-      setTimeout(() => {
-        const best = pickBest();
-        if (best) startDownload(best);
-        else addTip(t('tipOnlyAds'));
-      }, 2500);
+      const attempt = { page: tab.sniffPage };
+      tab.oneClick = attempt;
+      scheduleDownload(tab, attempt, 2500);
     } else {
-      const best = pickBest();
-      if (best) startDownload(best);
-      else addTip(t('tipOnlyAds'));
+      downloadBest(tab);
     }
     return;
   }
-  waitingOneClick = true;
-  const v = activeWebview();
-  try { if (v) v.reload(); } catch (e) { /* ignore */ }
+
+  if (!tab.sniffPage) return;
+  const attempt = { phase: 'waiting', page: tab.sniffPage };
+  tab.oneClick = attempt;
+  window.api.selectSnifferTab(tab.sniffPage.webContentsId, true);
   addTip(t('tipRefreshing'));
-  setTimeout(() => {
-    if (waitingOneClick) {
-      waitingOneClick = false;
-      addTip(t('tipNoSniff'));
-    }
+  attempt.timer = setTimeout(() => {
+    if (tab.oneClick !== attempt) return;
+    cancelOneClick(tab);
+    addTip(t('tipNoSniff'));
   }, 20000);
 });
 
@@ -649,12 +723,55 @@ function addTip(msg) {
 
 // ---------------- 下载任务 ----------------
 
-const PHASE_TEXT = {
-  parsing: t('phaseParsing'),
-  downloading: t('phaseDownloading'),
-  merging: t('phaseMerging'),
-  converting: t('phaseConverting')
+const PHASE_LABELS = {
+  parsing: 'phaseParsing',
+  downloading: 'phaseDownloading',
+  merging: 'phaseMerging',
+  converting: 'phaseConverting'
 };
+const downloadStatus = document.getElementById('download-status');
+const downloadStatusIdle = downloadStatus.querySelector('.download-status-idle');
+const downloadStatusMetrics = document.getElementById('download-status-metrics');
+const downloadSpeed = document.getElementById('download-speed');
+const downloadSize = document.getElementById('download-size');
+const downloadTime = document.getElementById('download-time');
+const downloadTimeLabel = document.getElementById('download-time-label');
+
+downloadStatus.addEventListener('click', () => openPanel('task'));
+
+function refreshDownloadStatus() {
+  let active;
+  let count = 0;
+  for (const task of tasks.values()) {
+    if (!task.finished) {
+      active = task;
+      count++;
+    }
+  }
+  downloadStatusIdle.hidden = !!active;
+  downloadStatusMetrics.hidden = !active;
+  if (!active) {
+    downloadStatus.title = t('taskTitle');
+    return;
+  }
+
+  const { phase, bytes = 0, done = 0, total = 0, speed = 0, isFile } = active.progress;
+  const downloading = phase === 'downloading';
+  const estimatedTotal = isFile ? total : (done > 0 && total > 0 ? bytes * total / done : 0);
+  const size = bytes || estimatedTotal ? fmtBytes(bytes) : '—';
+  const totalSize = estimatedTotal ? ' / ' + (!isFile && done < total ? '≈' : '') + fmtBytes(estimatedTotal) : '';
+  const eta = downloading && speed > 0 && estimatedTotal > 0
+    ? fmtDur(Math.max(0, Math.ceil((estimatedTotal - bytes) / speed))) || '0:00'
+    : '—';
+  const phaseText = (t(PHASE_LABELS[phase] || phase)).replace(/\.{3}$/, '');
+
+  downloadSpeed.textContent = downloading && speed > 0 ? fmtBytes(speed) + '/s' : '—';
+  downloadSize.textContent = size + totalSize;
+  downloadTimeLabel.textContent = t(downloading ? 'downloadTime' : 'downloadPhase');
+  downloadTime.textContent = downloading ? eta : phaseText;
+  downloadStatus.title = `${t('taskTitle')} (${count}) · ${active.nameEl.textContent}\n` +
+    `${t('downloadSpeed')}: ${downloadSpeed.textContent} · ${t('downloadSize')}: ${downloadSize.textContent} · ${downloadTimeLabel.textContent}: ${downloadTime.textContent}`;
+}
 
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -677,19 +794,17 @@ function refreshCacheInfo() {
   });
 }
 
-async function startDownload(item) {
-  if (!item) return;
-  const v = activeWebview();
+async function startDownload(tab, item) {
+  if (!sniffItems(tab).includes(item)) return;
   const result = await window.api.downloadM3u8({
     url: item.url,
     type: item.type,
-    referrer: item.referrer || (v ? getViewUrl(v) : ''),
-    title: (v ? getViewTitle(v) : '').trim()
+    referrer: item.referrer,
+    title: getViewTitle(tab.view).trim()
   });
   if (!result.started) return;
 
-  const emptyEl = taskList.querySelector('.empty');
-  if (emptyEl && emptyEl.textContent === t('taskEmpty')) emptyEl.remove();
+  taskList.querySelector('.empty-state')?.remove();
 
   const el = document.createElement('div');
   el.className = 'task-item';
@@ -721,12 +836,15 @@ async function startDownload(item) {
 
   el.append(top, track);
   taskList.prepend(el);
-  tasks.set(result.id, { el, nameEl, statusEl, barEl, cancelBtn });
+  tasks.set(result.id, { el, nameEl, statusEl, barEl, cancelBtn, progress: { phase: 'parsing' } });
+  refreshDownloadStatus();
 }
 
 window.api.onProgress((p) => {
   const tt = tasks.get(p.id);
   if (!tt) return;
+  tt.progress = p;
+  refreshDownloadStatus();
   if (p.phase === 'downloading') {
     const speed = p.speed ? ` · ${fmtBytes(p.speed)}/s` : '';
     if (p.isFile) {
@@ -739,7 +857,7 @@ window.api.onProgress((p) => {
       tt.statusEl.textContent = `${t('phaseDownloading')} ${p.done}/${p.total} (${pct}%) · ${fmtBytes(p.bytes)}${speed}`;
     }
   } else {
-    tt.statusEl.textContent = PHASE_TEXT[p.phase] || p.phase;
+    tt.statusEl.textContent = t(PHASE_LABELS[p.phase] || p.phase);
     if (p.phase === 'merging' || p.phase === 'converting') tt.barEl.style.width = '100%';
   }
 });
@@ -747,6 +865,8 @@ window.api.onProgress((p) => {
 window.api.onDone((d) => {
   const tt = tasks.get(d.id);
   if (!tt) return;
+  tt.finished = true;
+  refreshDownloadStatus();
   tt.barEl.style.width = '100%';
   tt.statusEl.textContent = 'OK';
   tt.statusEl.className = 'task-status ok';
@@ -758,6 +878,8 @@ window.api.onDone((d) => {
 window.api.onError((d) => {
   const tt = tasks.get(d.id);
   if (!tt) return;
+  tt.finished = true;
+  refreshDownloadStatus();
   tt.statusEl.textContent = 'ERR: ' + d.message;
   tt.statusEl.className = 'task-status err';
   tt.statusEl.title = d.message;
@@ -871,7 +993,7 @@ function renderLibrary() {
   window.api.getDownloaded().then((items) => {
     renderLibraryFrom(items);
   }).catch(() => {
-    libraryTarget.innerHTML = '<div class="empty">' + t('libraryEmpty') + '</div>';
+    libraryTarget.innerHTML = emptyState('folder', 'libraryEmpty', 'libraryEmptyHint');
   });
 }
 
@@ -891,7 +1013,7 @@ function renderLibraryFrom(items, target) {
   const el = target || libraryTarget;
   el.innerHTML = '';
   if (!items || !items.length) {
-    el.innerHTML = '<div class="empty">' + t('libraryEmpty') + '</div>';
+    el.innerHTML = emptyState('folder', 'libraryEmpty', 'libraryEmptyHint');
     return;
   }
   for (const it of items) {
@@ -1079,7 +1201,7 @@ function protoBadges(protocols) {
 function renderCastDevices() {
   castDeviceList.innerHTML = '';
   if (!castDevices.length) {
-    castDeviceList.innerHTML = '<div class="empty">' + t('castNoDevice') + '</div>';
+    castDeviceList.innerHTML = emptyState('computer', 'castNoDevice', 'castNoDeviceHint');
     return;
   }
   castTrouble.classList.add('hidden');
@@ -1260,11 +1382,15 @@ function escapeHtml(s) {
   ));
 }
 
-function bsHeading(text) {
-  const h = document.createElement('div');
-  h.className = 'bs-heading';
-  h.textContent = text;
-  return h;
+function bsHeading(text, action) {
+  const header = document.createElement('header');
+  header.className = 'bs-page-header';
+  const heading = document.createElement('h2');
+  heading.className = 'bs-heading';
+  heading.textContent = text;
+  header.appendChild(heading);
+  if (action) header.appendChild(action);
+  return header;
 }
 
 function moveSettingsHome() {
@@ -1276,18 +1402,16 @@ function moveSettingsHome() {
 function renderLibraryInline() {
   const wrap = document.createElement('div');
   wrap.className = 'bs-list';
-  bsContent.appendChild(bsHeading(t('libraryTitle')));
-  // 顶部工具栏：一键清除已下载记录（仅清记录，保留本地文件）
-  const head = document.createElement('div');
-  head.className = 'bs-lib-head';
-  head.innerHTML = '<button id="bs-library-clear" class="mini danger" data-i18n="clearAll">一键清除</button>';
-  bsContent.appendChild(head);
-  bsContent.appendChild(wrap);
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'mini danger';
+  clearBtn.dataset.i18n = 'clearAll';
+  clearBtn.textContent = t('clearAll');
+  clearBtn.addEventListener('click', clearLibrary);
+  bsContent.append(bsHeading(t('libraryTitle'), clearBtn), wrap);
   libraryTarget = wrap;
-  const clearBtn = head.querySelector('#bs-library-clear');
-  if (clearBtn) clearBtn.addEventListener('click', clearLibrary);
   window.api.getDownloaded().then((items) => renderLibraryFrom(items)).catch(() => {
-    wrap.innerHTML = '<div class="empty">' + t('libraryEmpty') + '</div>';
+    wrap.innerHTML = emptyState('folder', 'libraryEmpty', 'libraryEmptyHint');
   });
 }
 
@@ -1337,7 +1461,7 @@ function returnSettingsCard() {
 function renderSettingsInline() {
   // 在 Backstage 右侧内容区直接内联显示设置（与信息/已下载内容/外观保持一致，不再弹小窗）
   settingsCard.classList.add('inline');
-  bsContent.appendChild(settingsCard);
+  bsContent.append(bsHeading(t('settingsTitle')), settingsCard);
   refreshCacheInfo();
 }
 
@@ -1345,11 +1469,12 @@ function renderBackstageContent(view) {
   returnSettingsCard();
   moveSettingsHome();
   bsContent.innerHTML = '';
+  bsContent.parentElement.scrollTop = 0;
   if (view === 'info') {
     const page = activeTab ? (getViewTitle(activeTab.view) || getViewUrl(activeTab.view) || '—') : '—';
     bsContent.innerHTML =
       '<div class="bs-info">' +
-      '<div class="bs-logo"><img class="bs-logo-icon" src="app.png" alt="VideoSaver" onerror="this.style.display=\'none\'" /><span>VideoSaver</span></div>' +
+      '<header class="bs-page-header bs-logo"><img class="bs-logo-icon" src="app.png" alt="VideoSaver" onerror="this.style.display=\'none\'" /><span>VideoSaver</span></header>' +
       '<div class="bs-sub">' + t('appTag') + '</div>' +
       '<div class="bs-row"><span class="bs-k">' + t('version') + '</span><span class="bs-v">' + (appVersion || '—') + '</span></div>' +
       '<div class="bs-row"><span class="bs-k">' + t('currentPage') + '</span><span class="bs-v">' + escapeHtml(page) + '</span></div>' +

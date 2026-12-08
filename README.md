@@ -34,10 +34,10 @@ VideoSaver 是一个面向 Windows x64 的视频下载工具。它内置 Chromiu
   - master playlist 自动选择最高清晰度
   - 支持 AES-128 加密流自动解密（不支持 DRM）
   - 8 线程并发下载分片，失败自动重试
-  - 自动合并分片并通过 ffmpeg 无损转封装为 MP4
+  - 自动合并分片并保存为 MP4，优先无损转封装，必要时转码
 - 一键嗅探下载：优先取最新嗅探到的 m3u8，若无则自动刷新页面等待嗅探
 - 下载时弹出保存对话框选择位置，默认 MP4 格式；显示实时进度，支持取消
-- 独立启动窗（splash）与「已下载内容 / 浏览历史 / 设置」面板
+- 「已下载内容 / 浏览历史 / 设置」面板
 
 ## 源码与开发
 
@@ -71,12 +71,10 @@ npm run dist
 ### 项目结构
 
 ```
-main.js             主进程：窗口、splash、IPC、历史/设置，嗅探与下载调度
+main.js             主进程：窗口、IPC、历史/设置，嗅探与下载调度
 preload.js          主窗口 preload（contextBridge API）
 cast.js             投屏（DLNA/本地中转代理）实现
 downloader.js       m3u8/mp4 下载器（分片并发、AES-128 解密、ffmpeg 转封装）
-splash.html         启动窗页面
-splash-preload.js   启动窗 preload
 renderer/           渲染进程：index.html / renderer.js / style.css / app.png
 app.ico, app.png    应用图标（app.png 同时被「文件-信息」页引用）
 build/

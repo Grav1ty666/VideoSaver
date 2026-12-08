@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen, webContents } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -7,7 +7,8 @@ const { downloadM3u8, downloadFile, cancelDownload, probeM3u8 } = require('./dow
 const cast = require('./cast');
 
 let mainWindow = null;
-const seenUrls = new Set();
+const sniffPages = new Map();
+let nextSniffPageId = 0;
 
 // ---------------- 浏览历史（持久化到 userData/history.json） ----------------
 const historyFile = () => path.join(app.getPath('userData'), 'history.json');
@@ -201,76 +202,134 @@ function injectHelper(contents) {
   contents.on('did-navigate-in-page', doInject);
 }
 
-function reportSniffed(url, type, referrer) {
-  if (seenUrls.has(url)) return;
-  seenUrls.add(url);
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('m3u8-found', { url, type, referrer: referrer || '', time: Date.now() });
+// Let the page initiate its media requests. Muted playback avoids unexpected audio.
+const MEDIA_DISCOVERY = `(() => {
+  const attempted = window.__vsMediaDiscovery ??= new WeakSet();
+  let player;
+  let largestArea = 0;
+  for (const video of document.querySelectorAll('video')) {
+    if (!video.currentSrc && !video.src && !video.srcObject && !video.querySelector('source[src]')) continue;
+    const bounds = video.getBoundingClientRect();
+    const area = bounds.width * bounds.height;
+    if (area > largestArea) {
+      player = video;
+      largestArea = area;
+    }
   }
-  // 后台探测 m3u8 的时长/分辨率，供界面区分正片与广告
+  if (!player || attempted.has(player) || !player.paused || player.ended || player.played.length) return;
+  attempted.add(player);
+  const wasMuted = player.muted;
+  player.muted = true;
+  player.play().catch(() => { if (player.paused) player.muted = wasMuted; });
+})()`;
+
+let activeSniffGuest = null;
+let mediaScan = null;
+
+function stopMediaScan() {
+  if (mediaScan) clearTimeout(mediaScan.timer);
+  mediaScan = null;
+}
+
+function startMediaScan(page, restart = false) {
+  if (!page || page.webContentsId !== activeSniffGuest || !/^https?:/i.test(page.url)) return;
+  if (!restart && mediaScan?.page === page) return;
+  stopMediaScan();
+  const scan = { page, timer: null, remaining: 40 };
+  mediaScan = scan;
+
+  async function check() {
+    if (mediaScan !== scan || page.seen.size || scan.remaining-- <= 0) return;
+    const guest = webContents.fromId(page.webContentsId);
+    if (!guest || guest.isDestroyed()) return;
+    try {
+      await Promise.allSettled(guest.mainFrame.framesInSubtree.map((frame) =>
+        frame.executeJavaScript(MEDIA_DISCOVERY)
+      ));
+    } catch { /* A frame can be replaced during navigation. */ }
+    if (mediaScan === scan) scan.timer = setTimeout(check, 750);
+  }
+
+  scan.timer = setTimeout(check, restart ? 0 : 100);
+}
+
+function setSniffPage(webContentsId, host, url) {
+  const page = { webContentsId, pageId: ++nextSniffPageId, host, url, seen: new Set() };
+  sniffPages.set(webContentsId, page);
+  if (!host.isDestroyed()) host.send('sniffer-page', { webContentsId, pageId: page.pageId, url });
+  startMediaScan(page);
+}
+
+function trackSniffTab(contents, host) {
+  const id = contents.id;
+  const update = (url) => setSniffPage(id, host, url);
+  update(contents.getURL());
+
+  contents.on('did-navigate', (_event, url) => update(url));
+  contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
+    if (isMainFrame && sniffPages.get(id)?.url !== url) update(url);
+  });
+  contents.once('destroyed', () => {
+    sniffPages.delete(id);
+    if (activeSniffGuest === id) {
+      activeSniffGuest = null;
+      stopMediaScan();
+    }
+  });
+}
+
+function reportSniffed(page, url, type, referrer) {
+  if (sniffPages.get(page.webContentsId) !== page || page.host.isDestroyed() || page.seen.has(url)) return;
+  page.seen.add(url);
+  const source = { webContentsId: page.webContentsId, pageId: page.pageId, url };
+  page.host.send('m3u8-found', { ...source, type, referrer });
   if (type === 'm3u8') {
-    probeM3u8({ url, referrer })
-      .then((info) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('m3u8-info', { url, ...info });
-        }
-      })
-      .catch(() => {});
+    probeM3u8({ url, referrer }).then((info) => {
+      if (sniffPages.get(page.webContentsId) === page && !page.host.isDestroyed()) {
+        page.host.send('m3u8-info', { ...info, ...source });
+      }
+    }).catch(() => {});
   }
 }
 
 function setupSniffer() {
-  const ses = session.defaultSession;
-  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
-    const type = classifyUrl(details.url);
-    if (type) reportSniffed(details.url, type, details.referrer);
-    callback({});
-  });
-  ses.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
-    const headers = details.responseHeaders || {};
-    const ctKey = Object.keys(headers).find(k => k.toLowerCase() === 'content-type');
-    const ct = ctKey ? String(headers[ctKey][0] || '') : '';
-    if (ct.toLowerCase().includes('mpegurl')) reportSniffed(details.url, 'm3u8', details.referrer);
-    callback({});
-  });
-}
+  const requests = new Map();
+  const filter = { urls: ['http://*/*', 'https://*/*'] };
+  const { webRequest } = session.defaultSession;
 
-// ============================================================
-// 窗口生命周期：两阶段启动
-//   Stage 1：先创建“独立”的 splash 加载窗口（小、居中、无标题栏），
-//            在它可见期间执行后台初始化任务并推送进度。
-//   Stage 2：初始化全部完成后，销毁 splash 窗口，再创建并展示全尺寸主窗口。
-// splash 与主窗口是两个完全独立的 BrowserWindow，互不影响、互不缩放切换。
-// ============================================================
-
-// ---- Stage 1：Splash 加载窗口（独立、固定小窗、居中、无标题栏）----
-function createSplashWindow() {
-  const splash = new BrowserWindow({
-    width: 420,
-    height: 250,
-    frame: false,            // 无标题栏，避免多余 UI 元素（满足“no custom title bar clutter”）
-    resizable: false,        // 固定大小，不缩放
-    movable: true,
-    center: true,            // 屏幕居中
-    transparent: false,
-    alwaysOnTop: true,       // 启动期间始终置顶
-    backgroundColor: '#176c87',
-    icon: path.join(__dirname, 'app.ico'),
-    webPreferences: {
-      preload: path.join(__dirname, 'splash-preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false
+  webRequest.onBeforeRequest(filter, (details, callback) => {
+    const page = sniffPages.get(details.webContentsId);
+    // Keep the original page across redirects. Old in-flight requests must not enter a new page.
+    if (page && details.method === 'GET' && !requests.has(details.id)) {
+      requests.set(details.id, { page, referrer: details.referrer || '' });
     }
+    callback({});
   });
-  splash.setMenuBarVisibility(false);
-  splash.loadFile(path.join(__dirname, 'splash.html'));
-  return splash;
+  webRequest.onSendHeaders(filter, (details) => {
+    const request = requests.get(details.id);
+    if (!request) return;
+    const referer = Object.keys(details.requestHeaders).find((key) => key.toLowerCase() === 'referer');
+    request.referrer = referer ? details.requestHeaders[referer] : (details.referrer || '');
+  });
+  webRequest.onHeadersReceived(filter, (details, callback) => {
+    const request = requests.get(details.id);
+    if (request && ((details.statusCode >= 200 && details.statusCode < 300) || details.statusCode === 304)) {
+      const headers = details.responseHeaders || {};
+      const contentType = Object.keys(headers).find((key) => key.toLowerCase() === 'content-type');
+      const type = classifyUrl(details.url, contentType ? headers[contentType][0] : '');
+      if (type) reportSniffed(request.page, details.url, type, request.referrer);
+    }
+    callback({});
+  });
+  const forget = (details) => requests.delete(details.id);
+  webRequest.onCompleted(filter, forget);
+  webRequest.onErrorOccurred(filter, forget);
 }
 
-// ---- Stage 2：主程序全尺寸窗口 ----
-function createMainWindow(display = screen.getPrimaryDisplay()) {
+// ---------------- 主窗口 ----------------
+function createMainWindow() {
   // Electron 的显示器工作区和窗口尺寸都使用 DIP。
-  const { x, y, width, height } = display.workArea;
+  const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
   const windowWidth = Math.min(1360, width);
   const windowHeight = Math.min(900, height);
   mainWindow = new BrowserWindow({
@@ -280,7 +339,7 @@ function createMainWindow(display = screen.getPrimaryDisplay()) {
     y: y + Math.floor((height - windowHeight) / 2),
     title: 'VideoSaver',
     icon: path.join(__dirname, 'app.ico'),
-    backgroundColor: '#fcfbf8',
+    backgroundColor: '#fbfcff',
     frame: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -294,6 +353,7 @@ function createMainWindow(display = screen.getPrimaryDisplay()) {
 
   // webview 内弹窗一律在当前 webview 中打开
   mainWindow.webContents.on('did-attach-webview', (event, contents) => {
+    trackSniffTab(contents, mainWindow.webContents);
     contents.setWindowOpenHandler(({ url }) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('open-url', url);
@@ -351,59 +411,15 @@ ipcMain.on('app-quit', () => {
 });
 ipcMain.handle('app-version', () => app.getVersion());
 
-// splash 窗口控制：最小化 / 关闭（关闭即退出应用，此时主窗口尚未创建）
-ipcMain.on('splash-min', (event) => {
-  const w = BrowserWindow.fromWebContents(event.sender);
-  if (w && !w.isDestroyed()) w.minimize();
-});
-ipcMain.on('splash-close', () => {
-  // 启动阶段主窗口还未创建，直接退出整个应用
-  app.quit();
-});
-
-// 工具：让出事件循环一段时间，使 splash 上的进度推进“可见”（模仿 Word 启动的平滑感）
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// 在 splash 窗口可见期间，逐步执行后台初始化任务，并通过 IPC 推送进度。
-// 每个阶段：先发进度（百分比 + 文案），再执行真实任务，最后短暂让出主线程，
-// 保证进度条能被用户看到，且任务确实在 splash 期间完成。
-async function runInitialization(splash) {
-  const steps = [
-    { percent: 15, text: '准备运行环境…', fn: () => { /* 已在 whenReady 前完成渲染进程准备 */ } },
-    { percent: 35, text: '加载历史与设置…', fn: () => { loadHistory(); loadSettings(); loadDownloaded(); } },
-    { percent: 60, text: '注册网络嗅探…', fn: () => { setupSniffer(); } },
-    { percent: 85, text: '初始化投屏模块…', fn: () => { setupCast(); } },
-    { percent: 100, text: '即将完成…', fn: () => { /* 收尾 */ } }
-  ];
-  for (const step of steps) {
-    if (splash && !splash.isDestroyed()) {
-      splash.webContents.send('splash-progress', { percent: step.percent, text: step.text });
-    }
-    step.fn();
-    await delay(280); // 让进度条平滑推进；总时长约 1.4s，符合启动窗观感
-  }
-}
-
-app.whenReady().then(async () => {
-  // ===== Stage 1：先显示独立的 splash 加载窗口 =====
-  const splash = createSplashWindow();
-  // 等 splash 页面真正加载完成后再推送进度，避免首条消息在页面就绪前丢失
-  await new Promise((resolve) => {
-    if (splash.webContents.isLoading()) splash.webContents.once('did-finish-load', resolve);
-    else resolve();
-  });
-
-  // 在 splash 可见期间执行后台初始化（历史/设置/嗅探/投屏）
-  await runInitialization(splash);
-
-  // ===== Stage 2：初始化完成 → 销毁小 splash 窗口 → 创建并显示全尺寸主窗口 =====
-  // 注意：destroy 而非 resize，确保 splash 与主窗口是两个独立窗口，不做单窗缩放切换
-  if (!splash.isDestroyed()) splash.close();
-
+app.whenReady().then(() => {
+  loadHistory();
+  loadSettings();
+  loadDownloaded();
+  setupSniffer();
+  setupCast();
   createMainWindow();
 
   app.on('activate', () => {
-    // 仅当没有窗口时重建主窗口（不再重建 splash）
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
   });
 });
@@ -420,7 +436,24 @@ app.on('before-quit', () => {
 
 // ---------------- IPC ----------------
 
-ipcMain.on('reset-sniffer', () => seenUrls.clear());
+ipcMain.on('select-sniffer-tab', (event, webContentsId, restart) => {
+  if (mainWindow?.webContents !== event.sender) return;
+  const page = sniffPages.get(webContentsId);
+  if (page?.host !== event.sender) {
+    activeSniffGuest = null;
+    stopMediaScan();
+    return;
+  }
+  activeSniffGuest = webContentsId;
+  startMediaScan(page, restart);
+});
+
+ipcMain.on('reset-sniffer', (event, { webContentsId, pageId }) => {
+  const page = sniffPages.get(webContentsId);
+  if (page?.host === event.sender && page.pageId === pageId) {
+    setSniffPage(webContentsId, page.host, page.url);
+  }
+});
 
 // ---------------- 历史记录 IPC ----------------
 ipcMain.handle('history-get', () => history);
@@ -528,44 +561,37 @@ function makeId() {
   return 'dl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 }
 
-function suggestName(url, ext) {
-  try {
-    const base = path.basename(new URL(url).pathname).split('.')[0];
-    if (base && base.length > 1) return base + ext;
-  } catch (e) { /* ignore */ }
-  return 'video_' + new Date().toISOString().slice(0, 19).replace(/[:T-]/g, '') + ext;
-}
-
-// 清理文件名非法字符（Windows 含控制字符），并限制长度
-function safeTitle(name) {
-  if (!name) return '';
-  let s = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim();
-  if (s.length > 120) s = s.slice(0, 120).trim();
-  return s;
-}
-
-// 优先用页面标题，否则退回 URL 推断的文件名
-function fileNameFor(url, ext, title) {
-  const t = safeTitle(title);
-  if (t) return t + ext;
-  return suggestName(url, ext);
+function fileNameFor(title = '') {
+  const fallback = () => '视频_' + new Date().toISOString().slice(0, 19).replace(/[:T-]/g, '');
+  let name = title
+    .replace(/\b(?:(?:https?|ftp):\/\/|www\.)[^\s<>"'）】》]+/gi, ' ')
+    .replace(/\b(?:[a-z\d-]+\.)+[a-z]{2,}(?:[/:?#][^\s<>"'）】》]*)?/gi, ' ')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[ ._–—-]+|[ ._–—-]+$/g, '')
+    .replace(/\.(?:mp4|ts|m3u8|mkv|mov|flv|webm)$/i, '')
+    .slice(0, 120)
+    .replace(/[ ._–—-]+$/g, '');
+  if (/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name)) name = '';
+  return (name || fallback()) + '.mp4';
 }
 
 ipcMain.handle('download-m3u8', async (event, { url, type, referrer, title }) => {
   const isM3u8 = type !== 'file';
-  let ext = '.mp4';
-  if (!isM3u8) {
-    const m = url.split(/[?#]/)[0].match(/\.(mp4|flv|mov|mkv)$/i);
-    ext = m ? '.' + m[1].toLowerCase() : '.mp4';
+  let defaultPath = fileNameFor(title);
+  let filePath;
+  for (;;) {
+    const selection = await dialog.showSaveDialog(mainWindow, {
+      title: '选择 MP4 视频保存位置',
+      defaultPath,
+      filters: [{ name: 'MP4 视频', extensions: ['mp4'] }]
+    });
+    if (selection.canceled || !selection.filePath) return { started: false };
+    filePath = selection.filePath;
+    if (/\.mp4$/i.test(filePath)) break;
+    const parsed = path.parse(filePath);
+    defaultPath = path.join(parsed.dir, parsed.name + '.mp4');
   }
-  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-    title: '选择视频保存位置',
-    defaultPath: fileNameFor(url, ext, title),
-    filters: isM3u8
-      ? [{ name: 'MP4 视频', extensions: ['mp4'] }, { name: 'TS 视频', extensions: ['ts'] }]
-      : [{ name: '视频文件', extensions: [ext.slice(1)] }, { name: '所有文件', extensions: ['*'] }]
-  });
-  if (canceled || !filePath) return { started: false };
 
   const id = makeId();
   const onProgress = (p) => {

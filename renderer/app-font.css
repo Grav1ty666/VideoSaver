@@ -1,7 +1,16 @@
-/* Windows app typography. The two families cover Latin and Simplified Chinese. */
-html {
-  font-family: "Segoe UI Variable Text", "Microsoft YaHei UI" !important;
+/* Huawei HarmonyOS Sans SC, bundled unmodified with its license in fonts/. */
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("./fonts/HarmonyOS_Sans_SC_Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
 }
-body, button, input, select, textarea {
-  font-family: inherit !important;
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("./fonts/HarmonyOS_Sans_SC_Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: block;
+}
+html, html *, html *::before, html *::after {
+  font-family: "HarmonyOS Sans SC" !important;
 }
