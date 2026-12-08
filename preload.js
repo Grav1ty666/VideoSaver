@@ -1,6 +1,13 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  browserCreate: (id, url) => ipcRenderer.send('browser-create', id, url),
+  browserSelect: (id) => ipcRenderer.send('browser-select', id),
+  browserClose: (id) => ipcRenderer.send('browser-close', id),
+  browserLayout: (layout) => ipcRenderer.send('browser-layout', layout),
+  browserAction: (id, action, url) => ipcRenderer.send('browser-action', id, action, url),
+  onBrowserBackdrop: (callback) => ipcRenderer.on('browser-backdrop', (_event, image) => callback(image)),
+  onBrowserTabEvent: (callback) => ipcRenderer.on('browser-tab-event', (_event, data) => callback(data)),
   onSnifferPage: (cb) => ipcRenderer.on('sniffer-page', (_event, page) => cb(page)),
   onM3u8Found: (cb) => ipcRenderer.on('m3u8-found', (e, d) => cb(d)),
   onM3u8Info: (cb) => ipcRenderer.on('m3u8-info', (e, d) => cb(d)),

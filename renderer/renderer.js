@@ -16,6 +16,25 @@ const webviewsEl = document.getElementById('webviews');
 const tabsEl = document.getElementById('tabs');
 const progressBar = document.getElementById('page-progress');
 const addressInput = document.getElementById('address');
+const composingFields = new WeakSet();
+let addressEdited = false;
+
+document.addEventListener('compositionstart', (event) => {
+  composingFields.add(event.target);
+  if (event.target === addressInput) addressEdited = true;
+}, true);
+document.addEventListener('compositionend', (event) => {
+  composingFields.delete(event.target);
+}, true);
+document.addEventListener('focusout', (event) => {
+  composingFields.delete(event.target);
+}, true);
+addressInput.addEventListener('input', () => { addressEdited = true; });
+
+function isImeKey(event) {
+  return event.isComposing || event.keyCode === 229 || composingFields.has(event.target);
+}
+
 const sniffList = document.getElementById('sniff-list');
 const taskList = document.getElementById('task-list');
 const historyList = document.getElementById('history-list');
@@ -192,26 +211,31 @@ let tabSeq = 0;
 const tabList = []; 
 let activeTab = null;
 
-function activeWebview() { return activeTab ? activeTab.view : null; }
-
-// 切换标签的"活动状态"：仅活动标签播放音频、运行广告脚本，其余标签静音+节流
-function setTabActiveState(tab, active) {
-  const view = tab.view;
-  try {
-    if (view.webContents) {
-      view.webContents.setAudioMuted(!active);
-      view.webContents.setBackgroundThrottling(true);
+function updateBrowserLayout() {
+  const rect = webviewsEl.getBoundingClientRect();
+  const castBar = document.getElementById('cast-bar');
+  const castTop = castBar && !castBar.classList.contains('hidden')
+    ? castBar.getBoundingClientRect().top - 8
+    : rect.bottom;
+  const covered = !!document.querySelector('.overlay:not(.hidden), .backstage.open, .backstage.closing');
+  window.api.browserLayout({
+    covered,
+    bounds: {
+      x: Math.round(rect.left), y: Math.round(rect.top), width: Math.round(rect.width),
+      height: Math.max(0, Math.round(Math.min(rect.bottom, castTop) - rect.top))
     }
-  } catch (e) { /* ignore */ }
-  const flag = active ? 'true' : 'false';
-  try {
-    if (view.webContents && view.webContents.mainFrame) {
-      for (const frame of view.webContents.mainFrame.framesInSubtree) {
-        frame.executeJavaScript('window.__vsActive=' + flag).catch(() => {});
-      }
-    }
-  } catch (e) { /* ignore */ }
+  });
 }
+
+window.api.onBrowserBackdrop((image) => {
+  webviewsEl.style.backgroundImage = image ? `url("${image}")` : '';
+});
+new ResizeObserver(updateBrowserLayout).observe(webviewsEl);
+window.addEventListener('resize', updateBrowserLayout);
+const overlayObserver = new MutationObserver(updateBrowserLayout);
+document.querySelectorAll('.overlay, .backstage, #cast-bar').forEach((element) => {
+  overlayObserver.observe(element, { attributes: true, attributeFilter: ['class'] });
+});
 
 function normalizeUrl(raw) {
   let url = (raw || '').trim();
@@ -222,9 +246,6 @@ function normalizeUrl(raw) {
   }
   return url;
 }
-
-function getViewUrl(view) { try { return view.getURL() || ''; } catch (e) { return ''; } }
-function getViewTitle(view) { try { return view.getTitle() || ''; } catch (e) { return ''; } }
 
 // ---- 加载进度条（webview 不提供细粒度进度，用平滑模拟递增） ----
 function renderProgress() {
@@ -261,39 +282,26 @@ function finishProgress(tab) {
   }, 300);
 }
 
-function wireWebview(tab) {
-  const view = tab.view;
-  view.addEventListener('did-start-loading', () => { startProgress(tab); setTabActiveState(tab, activeTab === tab); });
-  view.addEventListener('did-start-navigation', (event) => {
-    if (event.isMainFrame) cancelOneClick(tab);
-  });
-  view.addEventListener('did-stop-loading', () => finishProgress(tab));
-  view.addEventListener('did-fail-load', () => finishProgress(tab));
-  view.addEventListener('did-navigate', (e) => {
-    tab.url = e.url;
-    if (tab === activeTab) addressInput.value = e.url;
-    recordHistory(e.url, getViewTitle(view));
-  });
-  view.addEventListener('did-navigate-in-page', (e) => {
-    if (!e.isMainFrame) return;
-    tab.url = e.url;
-    if (tab === activeTab) addressInput.value = e.url;
-  });
-  view.addEventListener('page-title-updated', (e) => {
-    const title = (e.title || '').trim();
-    tab.titleEl.textContent = title || t('newTab');
-    tab.tabEl.title = title || tab.url || '';
-    recordHistory(getViewUrl(view), title);
-  });
-}
+window.api.onBrowserTabEvent((event) => {
+  const tab = tabList.find((item) => item.id === event.id);
+  if (!tab) return;
+  if (event.name === 'loading') startProgress(tab);
+  else if (event.name === 'loaded') finishProgress(tab);
+  else if (event.name === 'navigating') cancelOneClick(tab);
+  else if (event.name === 'navigated' || event.name === 'navigated-in-page') {
+    tab.url = event.url;
+    if (tab === activeTab && !addressEdited) addressInput.value = event.url;
+    if (event.name === 'navigated') recordHistory(tab.url, tab.title);
+  } else if (event.name === 'title') {
+    tab.title = (event.title || '').trim();
+    tab.titleEl.textContent = tab.title || t('newTab');
+    tab.tabEl.title = tab.title || tab.url || '';
+    recordHistory(tab.url, tab.title);
+  }
+});
 
 function createTab(url, activate = true) {
   const target = normalizeUrl(url || settings.homepage);
-  const view = document.createElement('webview');
-  view.setAttribute('allowpopups', 'true');
-  view.classList.add('wv-hidden');
-  view.setAttribute('src', target);
-
   const tabEl = document.createElement('div');
   tabEl.className = 'tab';
   const titleEl = document.createElement('span');
@@ -305,30 +313,29 @@ function createTab(url, activate = true) {
   closeEl.innerHTML = '<svg width="14" height="14" aria-hidden="true"><use href="#vi-close"/></svg>';
   tabEl.append(titleEl, closeEl);
 
-  const tab = { id: ++tabSeq, view, tabEl, titleEl, url: target, loading: false, progress: 0, timer: null, sniffPage: null, oneClick: null };
-  wireWebview(tab);
+  const tab = { id: ++tabSeq, tabEl, titleEl, title: '', url: target, loading: false, progress: 0, timer: null, sniffPage: null, oneClick: null };
   tabEl.addEventListener('click', () => activateTab(tab));
   tabEl.addEventListener('auxclick', (e) => { if (e.button === 1) closeTab(tab); }); // 鼠标中键关闭
   closeEl.addEventListener('click', (e) => { e.stopPropagation(); closeTab(tab); });
 
   tabsEl.appendChild(tabEl);
   tabList.push(tab);
-  webviewsEl.appendChild(view);
+  window.api.browserCreate(tab.id, target);
   if (activate) activateTab(tab);
-  else setTabActiveState(tab, false); // 后台新建：立即静音+节流，避免多开卡顿
   return tab;
 }
 
 function activateTab(tab) {
-  if (activeTab && activeTab !== tab) cancelOneClick(activeTab);
+  const changed = activeTab !== tab;
+  if (activeTab && changed) cancelOneClick(activeTab);
   activeTab = tab;
+  window.api.browserSelect(tab.id);
   window.api.selectSnifferTab(tab.sniffPage?.webContentsId ?? null);
-  for (const tb of tabList) {
-    tb.tabEl.classList.toggle('active', tb === tab);
-    tb.view.classList.toggle('wv-hidden', tb !== tab);
-    setTabActiveState(tb, tb === tab);
+  for (const tb of tabList) tb.tabEl.classList.toggle('active', tb === tab);
+  if (changed) {
+    addressEdited = false;
+    addressInput.value = tab.url || '';
   }
-  addressInput.value = getViewUrl(tab.view) || tab.url || '';
   tab.tabEl.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
   refreshSniffer();
   renderProgress();
@@ -340,7 +347,7 @@ function closeTab(tab) {
   tabList.splice(idx, 1);
   cancelOneClick(tab);
   if (tab.timer) clearInterval(tab.timer);
-  tab.view.remove();
+  window.api.browserClose(tab.id);
   tab.tabEl.remove();
   if (!tabList.length) { createTab(settings.homepage); return; }
   if (activeTab === tab) activateTab(tabList[Math.min(idx, tabList.length - 1)]);
@@ -354,30 +361,21 @@ function navigate(raw) {
   let url = (raw || '').trim();
   if (!url) return;
   url = normalizeUrl(url);
-  const v = activeWebview();
-  if (v) v.setAttribute('src', url);
+  addressEdited = false;
+  if (activeTab) window.api.browserAction(activeTab.id, 'load', url);
   else createTab(url);
 }
 
-document.getElementById('btn-back').addEventListener('click', () => {
-  const v = activeWebview();
-  try { if (v && v.canGoBack()) v.goBack(); } catch (e) { /* ignore */ }
-});
-document.getElementById('btn-forward').addEventListener('click', () => {
-  const v = activeWebview();
-  try { if (v && v.canGoForward()) v.goForward(); } catch (e) { /* ignore */ }
-});
-document.getElementById('btn-reload').addEventListener('click', () => {
-  const v = activeWebview();
-  try { if (v) v.reload(); } catch (e) { /* ignore */ }
-});
+document.getElementById('btn-back').addEventListener('click', navBack);
+document.getElementById('btn-forward').addEventListener('click', navForward);
+document.getElementById('btn-reload').addEventListener('click', navReload);
 document.getElementById('btn-go').addEventListener('click', () => navigate(addressInput.value));
 addressInput.addEventListener('click', (event) => {
-  if (event.detail === 1 && addressInput.selectionStart === addressInput.selectionEnd) {
+  if (event.detail === 1 && !composingFields.has(addressInput) && addressInput.selectionStart === addressInput.selectionEnd) {
     addressInput.select();
   }
 });
-addressInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') navigate(addressInput.value); });
+addressInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !isImeKey(e)) navigate(addressInput.value); });
 
 // webview 内 window.open / 弹窗 → 在前台新标签页打开
 window.api.onOpenUrl((url) => createTab(url, true));
@@ -465,9 +463,7 @@ function sniffItems(tab = activeTab) {
 }
 
 function tabForGuest(webContentsId) {
-  return tabList.find(({ view }) => {
-    try { return view.getWebContentsId() === webContentsId; } catch { return false; }
-  });
+  return tabList.find((tab) => tab.sniffPage?.webContentsId === webContentsId);
 }
 
 function isAd(item, longest) {
@@ -500,8 +496,8 @@ function fmtDur(sec) {
   return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(s).padStart(2, '0');
 }
 
-window.api.onSnifferPage(({ webContentsId, pageId, url }) => {
-  const tab = tabForGuest(webContentsId);
+window.api.onSnifferPage(({ webContentsId, pageId, url, tabId }) => {
+  const tab = tabList.find((item) => item.id === tabId);
   if (!tab) return;
   tab.sniffPage = { webContentsId, pageId, url, items: [] };
   cancelOneClick(tab);
@@ -800,7 +796,7 @@ async function startDownload(tab, item) {
     url: item.url,
     type: item.type,
     referrer: item.referrer,
-    title: getViewTitle(tab.view).trim()
+    title: tab.title
   });
   if (!result.started) return;
 
@@ -1269,7 +1265,7 @@ function connectByIp() {
   });
 }
 document.getElementById('btn-cast-connect-ip').addEventListener('click', connectByIp);
-castIpInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') connectByIp(); });
+castIpInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !isImeKey(e)) connectByIp(); });
 
 // 探测日志
 document.getElementById('btn-cast-logs').addEventListener('click', () => {
@@ -1471,7 +1467,7 @@ function renderBackstageContent(view) {
   bsContent.innerHTML = '';
   bsContent.parentElement.scrollTop = 0;
   if (view === 'info') {
-    const page = activeTab ? (getViewTitle(activeTab.view) || getViewUrl(activeTab.view) || '—') : '—';
+    const page = activeTab?.title || activeTab?.url || '—';
     bsContent.innerHTML =
       '<div class="bs-info">' +
       '<header class="bs-page-header bs-logo"><img class="bs-logo-icon" src="app.png" alt="VideoSaver" onerror="this.style.display=\'none\'" /><span>VideoSaver</span></header>' +
@@ -1549,7 +1545,7 @@ backstageEl.querySelectorAll('.bs-nav-item').forEach((item) => {
 
 document.getElementById('bs-back').addEventListener('click', closeBackstage);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && backstageEl.classList.contains('open')) closeBackstage();
+  if (e.key === 'Escape' && !isImeKey(e) && backstageEl.classList.contains('open')) closeBackstage();
 });
 
 function toggleTheme() {
@@ -1588,9 +1584,9 @@ const ribbonHelp = document.querySelector('.ribbon-help');
 if (ribbonHelp) ribbonHelp.addEventListener('click', () => { openBackstage(); selectBackstageItem('info'); });
 
 // 导航辅助函数（供 QAT 使用）
-function navBack() { const v = activeWebview(); try { if (v && v.canGoBack && v.canGoBack()) v.goBack(); } catch (e) {} }
-function navForward() { const v = activeWebview(); try { if (v && v.canGoForward && v.canGoForward()) v.goForward(); } catch (e) {} }
-function navReload() { const v = activeWebview(); try { if (v) v.reload(); } catch (e) {} }
+function navBack() { if (activeTab) window.api.browserAction(activeTab.id, 'back'); }
+function navForward() { if (activeTab) window.api.browserAction(activeTab.id, 'forward'); }
+function navReload() { if (activeTab) window.api.browserAction(activeTab.id, 'reload'); }
 
 // 全屏切换（DOM Fullscreen API）
 function toggleFullscreen() {

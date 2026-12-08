@@ -37,7 +37,7 @@ const config = {
       { target: 'nsis', arch: 'x64' }
     ],
     icon: 'app.ico',
-    requestedExecutionLevel: 'requireAdministrator',
+    requestedExecutionLevel: 'asInvoker',
     publisherName: 'mali040929@gmail.com'
   },
   nsis: {

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen, webContents } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen, webContents } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -128,6 +128,8 @@ const HELPER_SCRIPT = `(function () {
   }
 
   function scan() {
+    const focused = document.activeElement;
+    if (focused?.isContentEditable || focused?.matches('input, textarea')) return;
     try {
       tick++;
       // 关键优化：只查询可能相关的元素，避免 querySelectorAll('*') 全量遍历导致卡顿
@@ -172,9 +174,9 @@ const HELPER_SCRIPT = `(function () {
   }
 
   // 用 requestIdleCallback 在浏览器空闲时扫描，不阻塞渲染；间隔 1500ms
-  // 性能优化：非活动标签（window.__vsActive === false）跳过扫描，大幅降低多开标签时的 CPU 占用
+  // 网页失去焦点时暂停广告辅助扫描。
   function loop() {
-    if (window.__vsActive === false) {
+    if (!document.hasFocus()) {
       setTimeout(loop, 2500);
       return;
     }
@@ -204,6 +206,8 @@ function injectHelper(contents) {
 
 // Let the page initiate its media requests. Muted playback avoids unexpected audio.
 const MEDIA_DISCOVERY = `(() => {
+  const focused = document.activeElement;
+  if (focused?.isContentEditable || focused?.matches('input, textarea')) return;
   const attempted = window.__vsMediaDiscovery ??= new WeakSet();
   let player;
   let largestArea = 0;
@@ -253,16 +257,16 @@ function startMediaScan(page, restart = false) {
   scan.timer = setTimeout(check, restart ? 0 : 100);
 }
 
-function setSniffPage(webContentsId, host, url) {
-  const page = { webContentsId, pageId: ++nextSniffPageId, host, url, seen: new Set() };
+function setSniffPage(webContentsId, host, url, tabId) {
+  const page = { webContentsId, pageId: ++nextSniffPageId, host, url, tabId, seen: new Set() };
   sniffPages.set(webContentsId, page);
-  if (!host.isDestroyed()) host.send('sniffer-page', { webContentsId, pageId: page.pageId, url });
+  if (!host.isDestroyed()) host.send('sniffer-page', { webContentsId, pageId: page.pageId, url, tabId });
   startMediaScan(page);
 }
 
-function trackSniffTab(contents, host) {
+function trackSniffTab(contents, host, tabId) {
   const id = contents.id;
-  const update = (url) => setSniffPage(id, host, url);
+  const update = (url) => setSniffPage(id, host, url, tabId);
   update(contents.getURL());
 
   contents.on('did-navigate', (_event, url) => update(url));
@@ -344,66 +348,172 @@ function createMainWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false,
-      webviewTag: true
+      nodeIntegration: false
     }
   });
   mainWindow.setMenuBarVisibility(false);
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
-  // webview 内弹窗一律在当前 webview 中打开
-  mainWindow.webContents.on('did-attach-webview', (event, contents) => {
-    trackSniffTab(contents, mainWindow.webContents);
-    contents.setWindowOpenHandler(({ url }) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('open-url', url);
-      }
-      return { action: 'deny' };
-    });
-    // 向所有 frame（包括广告 iframe）注入跳广告/切画质脚本
-    injectHelper(contents);
-    // 后台标签节流：隐藏/非活动标签降低计时器与渲染开销，提升多开性能
-    try { contents.setBackgroundThrottling(true); } catch (e) { /* ignore */ }
-    // 多标签模式下各 webview 由 renderer 动态创建并在创建时指定 src，
-    // 主进程不再强制加载首页（否则会覆盖新标签页要打开的目标地址）
-
-    // ---- 右键菜单：支持“在新标签页/后台标签打开链接”等 ----
-    contents.on('context-menu', (e, params) => {
-      const openNewTab = (url, activate) => {
-        if (!url) return;
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send(activate ? 'open-url' : 'open-url-bg', url);
-        }
-      };
-      const items = [];
-      if (params.selectionText) {
-        items.push({ label: '复制', click: () => { try { clipboard.writeText(params.selectionText); } catch (e) {} } });
-        items.push({ type: 'separator' });
-      }
-      if (params.linkURL) {
-        items.push({ label: '在新标签页打开', click: () => openNewTab(params.linkURL, true) });
-        items.push({ label: '在新后台标签页打开', click: () => openNewTab(params.linkURL, false) });
-        items.push({ label: '复制链接地址', click: () => { try { clipboard.writeText(params.linkURL); } catch (e) {} } });
-        items.push({ type: 'separator' });
-      }
-      if (params.mediaType === 'image' && params.srcURL) {
-        items.push({ label: '在新标签页打开图片', click: () => openNewTab(params.srcURL, true) });
-        items.push({ label: '复制图片地址', click: () => { try { clipboard.writeText(params.srcURL); } catch (e) {} } });
-        items.push({ type: 'separator' });
-      }
-      items.push({ label: '后退', enabled: !!contents.navigationHistory.canGoBack(), click: () => { try { contents.navigationHistory.goBack(); } catch (e) {} } });
-      items.push({ label: '前进', enabled: !!contents.navigationHistory.canGoForward(), click: () => { try { contents.navigationHistory.goForward(); } catch (e) {} } });
-      items.push({ label: '重新加载', click: () => { try { contents.reload(); } catch (e) {} } });
-      items.push({ type: 'separator' });
-      items.push({ label: '新建标签页', click: () => openNewTab(normalizeHomepage(appSettings.homepage), true) });
-      try {
-        Menu.buildFromTemplate(items).popup({ window: mainWindow });
-      } catch (e) { /* ignore */ }
-    });
+  mainWindow.on('close', () => {
+    for (const tab of browserTabs.values()) tab.webContents.close();
+    browserTabs.clear();
+    activeBrowserTab = null;
+    browserLayout = null;
+    browserFullscreen = false;
   });
 
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('resize', syncBrowserView);
+  mainWindow.on('closed', () => { mainWindow = null; currentBrowserView = null; });
 }
+
+const browserTabs = new Map();
+let activeBrowserTab = null;
+let browserLayout = null;
+let browserFullscreen = false;
+let currentBrowserView = null;
+
+function syncBrowserView() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const view = browserTabs.get(activeBrowserTab);
+  const content = mainWindow.getContentBounds();
+  const { x, y, width, height } = browserFullscreen
+    ? { x: 0, y: 0, width: content.width, height: content.height }
+    : (browserLayout?.bounds || { x: 0, y: 0, width: 0, height: 0 });
+  if (currentBrowserView && currentBrowserView !== view) currentBrowserView.setVisible(false);
+  currentBrowserView = view || null;
+  if (!view) return;
+  const bounds = {
+    x: Math.max(0, x), y: Math.max(0, y),
+    width: Math.max(0, Math.min(width, content.width - x)),
+    height: Math.max(0, Math.min(height, content.height - y))
+  };
+  view.setBounds(bounds);
+  view.setVisible((browserFullscreen || !browserLayout?.covered) && bounds.width > 0 && bounds.height > 0);
+}
+
+function attachBrowserTab(id, url, host) {
+  if (browserTabs.has(id)) return;
+  const view = new WebContentsView({ webPreferences: {
+    contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: true
+  } });
+  const contents = view.webContents;
+  browserTabs.set(id, view);
+  view.setVisible(false);
+  contents.setAudioMuted(id !== activeBrowserTab);
+  mainWindow.contentView.addChildView(view);
+  const send = (name, params) => {
+    if (!host.isDestroyed()) host.send('browser-tab-event', { id, name, ...params });
+  };
+  trackSniffTab(contents, host, id);
+  injectHelper(contents);
+  contents.setWindowOpenHandler(({ url: link }) => {
+    if (!host.isDestroyed()) host.send('open-url', link);
+    return { action: 'deny' };
+  });
+  contents.on('did-start-loading', () => send('loading'));
+  contents.on('did-stop-loading', () => send('loaded'));
+  contents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame) send('navigating');
+  });
+  contents.on('did-navigate', (_event, url) => send('navigated', { url }));
+  contents.on('did-navigate-in-page', (_event, url, main) => {
+    if (main) send('navigated-in-page', { url });
+  });
+  contents.on('page-title-updated', (_event, title) => send('title', { title }));
+  contents.on('enter-html-full-screen', () => {
+    if (activeBrowserTab !== id) return;
+    browserFullscreen = true;
+    syncBrowserView();
+  });
+  contents.on('leave-html-full-screen', () => {
+    browserFullscreen = false;
+    syncBrowserView();
+  });
+  contents.on('context-menu', (e, params) => {
+    const openNewTab = (url, activate) => {
+      if (!url) return;
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send(activate ? 'open-url' : 'open-url-bg', url);
+      }
+    };
+    const items = [];
+    if (params.selectionText) {
+      items.push({ label: '复制', click: () => { try { clipboard.writeText(params.selectionText); } catch (e) {} } });
+      items.push({ type: 'separator' });
+    }
+    if (params.linkURL) {
+      items.push({ label: '在新标签页打开', click: () => openNewTab(params.linkURL, true) });
+      items.push({ label: '在新后台标签页打开', click: () => openNewTab(params.linkURL, false) });
+      items.push({ label: '复制链接地址', click: () => { try { clipboard.writeText(params.linkURL); } catch (e) {} } });
+      items.push({ type: 'separator' });
+    }
+    if (params.mediaType === 'image' && params.srcURL) {
+      items.push({ label: '在新标签页打开图片', click: () => openNewTab(params.srcURL, true) });
+      items.push({ label: '复制图片地址', click: () => { try { clipboard.writeText(params.srcURL); } catch (e) {} } });
+      items.push({ type: 'separator' });
+    }
+    items.push({ label: '后退', enabled: !!contents.navigationHistory.canGoBack(), click: () => { try { contents.navigationHistory.goBack(); } catch (e) {} } });
+    items.push({ label: '前进', enabled: !!contents.navigationHistory.canGoForward(), click: () => { try { contents.navigationHistory.goForward(); } catch (e) {} } });
+    items.push({ label: '重新加载', click: () => { try { contents.reload(); } catch (e) {} } });
+    items.push({ type: 'separator' });
+    items.push({ label: '新建标签页', click: () => openNewTab(normalizeHomepage(appSettings.homepage), true) });
+    try {
+      Menu.buildFromTemplate(items).popup({ window: mainWindow });
+    } catch (e) { /* ignore */ }
+  });
+  syncBrowserView();
+  contents.loadURL(url).catch(() => {});
+}
+
+ipcMain.on('browser-create', (event, id, url) => {
+  if (event.sender === mainWindow?.webContents && Number.isSafeInteger(id) && typeof url === 'string') {
+    attachBrowserTab(id, url, event.sender);
+  }
+});
+ipcMain.on('browser-select', (event, id) => {
+  if (event.sender !== mainWindow?.webContents || !browserTabs.has(id)) return;
+  activeBrowserTab = id;
+  for (const [tabId, view] of browserTabs) view.webContents.setAudioMuted(tabId !== id);
+  syncBrowserView();
+});
+ipcMain.on('browser-close', (event, id) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  const view = browserTabs.get(id);
+  if (!view) return;
+  if (activeBrowserTab === id) {
+    activeBrowserTab = null;
+    browserFullscreen = false;
+  }
+  browserTabs.delete(id);
+  syncBrowserView();
+  mainWindow.contentView.removeChildView(view);
+  view.webContents.close();
+});
+ipcMain.on('browser-layout', (event, layout) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  const view = currentBrowserView;
+  if (layout.covered && !browserLayout?.covered && view?.getVisible()) {
+    const host = event.sender;
+    view.webContents.capturePage().then((image) => {
+      if (!image.isEmpty() && browserLayout?.covered && currentBrowserView === view && !host.isDestroyed()) {
+        host.send('browser-backdrop', 'data:image/jpeg;base64,' + image.toJPEG(65).toString('base64'));
+      }
+    }).catch(() => {});
+  } else if (!layout.covered && browserLayout?.covered) {
+    event.sender.send('browser-backdrop', '');
+  }
+  browserLayout = layout;
+  syncBrowserView();
+});
+ipcMain.on('browser-action', (event, id, action, url) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  const contents = browserTabs.get(id)?.webContents;
+  if (!contents) return;
+  if (action === 'load' && typeof url === 'string') contents.loadURL(url).catch(() => {});
+  else if (action === 'back' && contents.navigationHistory.canGoBack()) contents.navigationHistory.goBack();
+  else if (action === 'forward' && contents.navigationHistory.canGoForward()) contents.navigationHistory.goForward();
+  else if (action === 'reload') contents.reload();
+});
 
 ipcMain.on('app-quit', () => {
   try { cast && cast.shutdown && cast.shutdown(); } catch (e) { /* ignore */ }
@@ -451,7 +561,7 @@ ipcMain.on('select-sniffer-tab', (event, webContentsId, restart) => {
 ipcMain.on('reset-sniffer', (event, { webContentsId, pageId }) => {
   const page = sniffPages.get(webContentsId);
   if (page?.host === event.sender && page.pageId === pageId) {
-    setSniffPage(webContentsId, page.host, page.url);
+    setSniffPage(webContentsId, page.host, page.url, page.tabId);
   }
 });
 
