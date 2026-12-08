@@ -1,23 +1,24 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ---------- Microsoft Office 2016（Word 风格） ---------- */
+/* ---------- Grav1ty666 · VideoSaver ---------- */
 :root {
-  --bg: #f3f3f3;
-  --card: #ffffff;
-  --card2: #fafafa;
-  --border: #d6d6d6;
-  --text: #1b1b1b;
-  --muted: #616161;
-  --accent: #2b579a;        /* Word 蓝 */
-  --accent-hover: #1f4e79;
-  --accent-light: #c7d9f1;
+  --bg: #f4f6f2;
+  --card: #fcfbf8;
+  --card2: #eef3ef;
+  --border: #d4e0dd;
+  --text: #292a2e;
+  --muted: #565860;
+  --accent: #176c87;
+  --accent-solid: #176c87;
+  --accent-hover: #11556b;
+  --accent-light: #dceff1;
   --green: #107c10;
   --red: #d13438;
-  --orange: #d83b01;
-  --ribbon: #ffffff;
-  --ribbon-border: #d6d6d6;
+  --orange: #ae4b0c;
+  --ribbon: var(--card);
+  --ribbon-border: var(--border);
   --shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.05);
-  --titlebar-h: 26px;
+  --titlebar-h: 34px;
   --tabsrow-h: 28px;
 }
 
@@ -25,7 +26,6 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--app-font, -apple-system, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
   font-size: 13px;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
@@ -39,14 +39,14 @@ body { display: flex; flex-direction: column; }
 #titlebar { -webkit-app-region: drag; }
 #qat, #window-controls { -webkit-app-region: no-drag; }
 
-/* ---------- 标题栏（Office 2016：QAT + 标题 + 窗口控制） ---------- */
+/* ---------- 标题栏 ---------- */
 #titlebar {
   height: var(--titlebar-h);
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  background: var(--accent);
-  color: #fff;
+  background: var(--card);
+  color: var(--text);
   user-select: none;
   z-index: 60;
 }
@@ -54,38 +54,48 @@ body { display: flex; flex-direction: column; }
 .qat-btn {
   width: 22px; height: 22px;
   display: inline-flex; align-items: center; justify-content: center;
-  border: none; background: transparent; color: #fff;
+  border: none; background: transparent; color: var(--text);
   border-radius: 2px; cursor: pointer; margin: 0 1px;
 }
-.qat-btn:hover { background: rgba(255,255,255,.18); }
-.qat-btn:active { background: rgba(255,255,255,.28); }
-.qat-sep { width: 1px; height: 16px; background: rgba(255,255,255,.35); margin: 0 5px; }
-#title-text {
+.qat-btn:hover { background: var(--accent-light); }
+.qat-btn:active { background: var(--border); }
+.qat-sep { width: 1px; height: 16px; background: var(--border); margin: 0 5px; }
+.icon-definitions { position: absolute; width: 0; height: 0; }
+.window-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   flex: 1;
-  text-align: center;
-  font-size: 12px;
-  color: rgba(255,255,255,.95);
-  letter-spacing: .2px;
-  text-shadow: 0 1px 1px rgba(0,0,0,.18);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0;
+}
+.window-brand img { width: 19px; height: 19px; }
+body.dark :is(.window-brand img, .bs-logo-icon) { filter: invert(1) brightness(1.1); }
+#title-text {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #window-controls { display: flex; align-items: stretch; height: 100%; }
 .win-ctl {
   width: 46px; height: 100%;
-  border: none; background: transparent; color: #fff;
+  border: none; background: transparent; color: var(--text);
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; -webkit-app-region: no-drag;
 }
-.win-ctl:hover { background: rgba(255,255,255,.16); }
-.win-close:hover { background: #e81123; }
+.win-ctl:hover { background: var(--accent-light); }
+.win-close:hover { background: #bd2733; color: #fff; }
 
-/* ---------- Ribbon 选项卡行（Office 2016 深蓝） ---------- */
+/* ---------- 功能区选项卡 ---------- */
 #ribbon-tabs-row {
   height: var(--tabsrow-h);
   flex-shrink: 0;
   display: flex;
   align-items: stretch;
-  background: var(--accent);
+  background: var(--card2);
   user-select: none;
   z-index: 55;
 }
@@ -95,43 +105,43 @@ body { display: flex; flex-direction: column; }
   padding: 0 18px;
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--text);
   font-size: 13px; font-weight: 600;
   cursor: pointer;
   border-radius: 0;
   transition: background .12s;
 }
-.ribbon-file:hover { background: rgba(255,255,255,.15); }
+.ribbon-file:hover { background: var(--accent-light); }
 .ribbon-file.active { background: var(--ribbon); color: var(--accent); }
 .ribbon-tabs { display: flex; height: 100%; }
 .ribbon-tab {
   position: relative;
   border: none;
   background: transparent;
-  color: rgba(255,255,255,.9);
+  color: var(--muted);
   font-size: 13px;
   padding: 0 16px;
   cursor: pointer;
   transition: background .12s, color .12s;
   border-radius: 0;
 }
-.ribbon-tab:hover { background: rgba(255,255,255,.12); color: #fff; }
-.ribbon-tab.active { background: var(--ribbon); color: var(--text); font-weight: 600; }
+.ribbon-tab:hover { background: var(--accent-light); color: var(--text); }
+.ribbon-tab.active { background: var(--ribbon); color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px var(--accent); }
 .ribbon-help {
   margin-left: auto;
   display: inline-flex; align-items: center;
   height: 100%; padding: 0 14px;
-  color: rgba(255,255,255,.9);
+  color: var(--muted);
   cursor: pointer;
   border-radius: 0;
   transition: background .12s;
 }
-.ribbon-help:hover { background: rgba(255,255,255,.12); color: #fff; }
+.ribbon-help:hover { background: var(--accent-light); color: var(--text); }
 
 /* ---------- 文件 backstage 下拉菜单 ---------- */
 .file-menu {
   position: absolute; top: 30px; left: 0; z-index: 60;
-  background: #fff; border: 1px solid var(--border);
+  background: var(--card); border: 1px solid var(--border);
   box-shadow: 0 6px 24px rgba(0,0,0,.18);
   min-width: 210px; padding: 6px; border-radius: 0 0 4px 4px;
 }
@@ -147,7 +157,7 @@ body { display: flex; flex-direction: column; }
 .file-item.danger:hover { background: #fde7e9; color: var(--red); }
 .file-sep { height: 1px; background: var(--border); margin: 5px 4px; }
 
-/* ---------- 功能区（Office 2016 Ribbon 内容区） ---------- */
+/* ---------- 功能区 ---------- */
 #ribbon {
   background: var(--ribbon);
   border-bottom: 1px solid var(--ribbon-border);
@@ -159,10 +169,7 @@ body { display: flex; flex-direction: column; }
   overflow: hidden;
   position: relative; /* 作为面板叠放的包含块 */
 }
-/* Ribbon 面板切换：Microsoft Office 2016 顺序式滑动 —— 整体方向从左往右，短距 10px。
-   旧面板先向右轻滑出 10px，完全离开（隐藏）后，新面板再从左侧 -10px 向右滑入到原位。
-   两段动画严格顺序执行、绝不重叠：单段执行期间另一面板处于隐藏态，
-   故屏幕上同一时刻只显示一个面板。 */
+/* 切换时立即隐藏旧面板，新面板从左侧 10px 滑入。 */
 .ribbon-panel {
   position: absolute;
   inset: 0;
@@ -170,49 +177,38 @@ body { display: flex; flex-direction: column; }
   align-items: center;
   width: 100%;
   padding: 0 8px;
-  box-sizing: border-box;
-  opacity: 1;                       /* 不使用淡入淡出，仅水平位移 */
-  visibility: hidden;               /* 默认隐藏，待激活或从右滑入 */
-  transform: translateX(-10px);     /* 默认（未激活）位置：左侧外 10px，等待从右滑入 */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  visibility: hidden;
+  transform: translateX(-10px);
   pointer-events: none;
   z-index: 1;
-  /* 默认态不带动画：JS 移除 active/exiting 时瞬间归位（不可见），不产生多余过渡 */
 }
-/* 仅激活/退场态启用 GPU 合成与过渡，避免为所有面板常驻合成层 */
-.ribbon-panel.active,
-.ribbon-panel.exiting {
+.ribbon-panel.active {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 2;
   will-change: transform;
   transition: transform 150ms cubic-bezier(0.2, 0, 0.2, 1);
 }
-.ribbon-panel.active {
-  transform: translateX(0);         /* 当前面板停在原位（撑满容器，容器固定高度 84px） */
-  visibility: visible;
-  z-index: 2;
-  pointer-events: auto;
-}
-/* 离开态：旧面板向右轻滑出 10px（从左往右方向），滑出期间保持可见；
-   动画结束后由 JS 移除 active/exiting，使其回到默认（左侧外 10px 隐藏），不可见地就位 */
-.ribbon-panel.exiting {
-  transform: translateX(10px);
-  visibility: visible;
-  z-index: 1;
-  pointer-events: none;
-}
+
 .ribbon-group {
   display: flex; flex-direction: column;
+  flex-shrink: 0;
   padding: 0 7px;
   border-right: 1px solid var(--ribbon-border);
   position: relative;
 }
 .ribbon-group:last-child { border-right: none; }
-.ribbon-group.grow { flex: 1; }
 .group-btns {
   display: flex; align-items: center; gap: 1px;
   padding-top: 1px;
 }
 .group-label {
   text-align: center;
-  font-size: 13px; font-weight: 400; color: #1b1b1b;
+  font-size: 13px; font-weight: 400; color: var(--text);
   margin-top: 3px; padding-top: 2px; line-height: 14px;
   white-space: nowrap;
 }
@@ -224,7 +220,7 @@ body { display: flex; flex-direction: column; }
 }
 .group-launcher:hover { background: rgba(0,0,0,.06); color: #333; }
 
-/* 大按钮：图标在上，文字在下（Office 2016） */
+/* 功能区按钮 */
 .rb-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   gap: 3px;
@@ -232,15 +228,15 @@ body { display: flex; flex-direction: column; }
   padding: 4px 5px 3px;
   border: 1px solid transparent;
   background: transparent;
-  color: #1b1b1b;
-  border-radius: 3px;
+  color: var(--text);
+  border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
   line-height: 1.2;
   transition: background .12s, border-color .12s, transform .08s ease;
 }
-.rb-btn:hover { background: #e1ecf7; border-color: #c6d9ef; }
-.rb-btn:active { background: #cdddf3; border-color: #9abae3; transform: scale(.96); }
+.rb-btn:hover { background: var(--accent-light); border-color: var(--border); }
+.rb-btn:active { background: var(--border); border-color: var(--border); transform: scale(.96); }
 .rb-ico { display: flex; align-items: center; justify-content: center; height: 32px; }
 .rb-ico svg { width: 22px; height: 22px; }
 .rb-txt {
@@ -250,14 +246,14 @@ body { display: flex; flex-direction: column; }
   max-width: none;
 }
 .rb-btn.primary {
-  width: 92px;
-  background: var(--accent); color: #fff; border-color: var(--accent);
+  width: 112px;
+  background: var(--accent-solid); color: #fff; border-color: var(--accent-solid);
   font-weight: 600;
 }
 .rb-btn.primary .rb-ico { color: #fff; }
 .rb-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 #ribbon .badge {
-  background: #fff; color: var(--accent);
+  background: #fff; color: var(--accent-solid);
   font-size: 10px; font-weight: 700; min-width: 16px; height: 16px;
   border-radius: 8px; padding: 0 4px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -265,16 +261,81 @@ body { display: flex; flex-direction: column; }
 }
 #ribbon .badge.hidden { display: none; }
 
-/* 地址组 */
-#ribbon #address {
-  flex: 1; min-width: 140px; height: 26px;
-  padding: 0 8px;
-  border: 1px solid #c6c6c6; border-radius: 2px;
-  background: #fff; color: var(--text); font-size: 13px;
+/* 内置浏览器工具区 */
+#browser-chrome {
+  flex-shrink: 0;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
 }
-#ribbon #address:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(43,87,154,.18); }
-#ribbon #btn-go { border: 1px solid var(--border); padding: 6px 16px; font-weight: 600; color: var(--accent); }
-#ribbon #btn-go:hover { background: var(--accent-light); }
+.browser-navigation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 6px;
+}
+.browser-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+}
+.browser-nav-btn:hover { background: var(--bg); border-color: var(--border); }
+.browser-nav-btn:focus-visible, #btn-go:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.address-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 320px;
+  min-width: 0;
+  margin-left: 4px;
+  padding: 2px 2px 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card2);
+  color: var(--muted);
+  transition: border-color .15s, box-shadow .15s;
+}
+.address-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.address-icon { flex: none; }
+#address {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 24px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+#address::placeholder { color: var(--muted); }
+#btn-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+#btn-go:hover { background: var(--accent-light); }
 
 /* 兼容旧的 icon-btn（如面板内关闭按钮） */
 .icon-btn {
@@ -289,32 +350,7 @@ body { display: flex; flex-direction: column; }
 .icon-btn:active { transform: scale(.92); }
 #ribbon .icon-btn { width: 32px; height: 32px; }
 
-/* ---------- 深色模式适配（Office 2016 暗色） ---------- */
-body.dark .rb-btn { color: #e6e6e6; }
-body.dark .rb-btn:hover { background: #2d4a72; border-color: #3a5d8f; }
-body.dark .rb-btn:active { background: #355682; }
-body.dark .group-label { color: #b0b0b0; }
-body.dark .group-launcher { color: #999; }
-body.dark #ribbon { background: #2a2a2a; border-bottom-color: #3a3a3a; }
-body.dark .ribbon-group { border-right-color: #3a3a3a; }
-body.dark .rb-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-body.dark .rb-btn.primary:hover { background: var(--accent-hover); }
-body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #555; }
 
-/* ---------- 地址栏（Office 风格：方框、聚焦蓝边） ---------- */
-#address {
-  flex: 1;
-  min-width: 120px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 7px 12px;
-  border-radius: 2px;
-  outline: none;
-  font-size: 13px;
-  transition: border-color .15s, box-shadow .15s;
-}
-#address:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 .badge {
   display: inline-block;
@@ -332,18 +368,17 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
 /* ---------- 标签页栏（Edge：灰色标签条 + 浮动圆角标签） ---------- */
 #tabbar {
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  padding: 6px 8px 0;
-  background: #e9e9ec;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 0;
+  background: var(--bg);
   flex-shrink: 0;
 }
 #tabs {
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  flex: 1;
+  align-items: center;
+  gap: 5px;
+  flex: 0 1 auto;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -357,21 +392,21 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
   min-width: 116px;
   max-width: 220px;
   flex-shrink: 1;
-  padding: 8px 8px 8px 12px;
+  padding: 5px 6px 5px 10px;
   border-radius: 8px 8px 0 0;
   border: 1px solid transparent;
-  border-bottom: none;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   user-select: none;
   transition: background .12s;
 }
-.tab:hover { background: rgba(255,255,255,.5); }
+.tab:not(.active):hover { background: var(--accent-light); }
 .tab.active {
-  background: #ffffff;
+  background: var(--card);
   border-color: var(--border);
+  border-bottom-color: var(--card);
   color: var(--text);
   font-weight: 500;
 }
@@ -398,14 +433,15 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
   align-items: center;
   justify-content: center;
 }
-.tab-close:hover { background: rgba(0,0,0,.12); color: var(--text); }
+.tab-close:hover { background: color-mix(in srgb, var(--text) 13%, transparent); color: var(--text); }
 .tab-add {
+  display: grid;
+  place-items: center;
   width: 26px;
   height: 26px;
   flex-shrink: 0;
-  margin-bottom: 4px;
   border: none;
-  border-radius: 50%;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font-size: 17px;
@@ -413,7 +449,7 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
   cursor: pointer;
   transition: background .15s;
 }
-.tab-add:hover { background: rgba(0,0,0,.08); color: var(--text); }
+.tab-add:hover { background: var(--card); color: var(--text); }
 
 /* ---------- 页面加载进度条（覆盖在浏览器区域顶部） ---------- */
 #progress-wrap {
@@ -428,7 +464,7 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
   left: 0;
   height: 3px;
   width: 0;
-  background: linear-gradient(90deg, var(--accent), #5ab0f0);
+  background: linear-gradient(90deg, var(--accent-solid), #87cfe4);
   border-radius: 0 3px 3px 0;
   opacity: 0;
   transition: width .25s ease, opacity .4s ease;
@@ -446,7 +482,7 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
 }
 #webviews webview.wv-hidden { visibility: hidden; pointer-events: none; }
 
-/* ---------- 文件 Backstage 视图（仿 Word） ---------- */
+/* ---------- 文件视图 ---------- */
 .backstage {
   position: fixed;
   top: var(--titlebar-h);
@@ -456,12 +492,9 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
   z-index: 70;
   display: flex;
   background: var(--bg);
-  /* 关闭态：从左侧外 10px 待入（与功能区同方向、10px、ease-out），过渡放慢至 300ms
-     以区别于功能区面板（200ms）；visibility 延迟 300ms，使关闭滑出动画期间仍可见，滑完才隐藏 */
   transform: translateX(-10px);
   visibility: hidden;
   pointer-events: none;
-  transition: transform 300ms cubic-bezier(0, 0, 0.2, 1), visibility 0s linear 300ms;
 }
 .backstage.open {
   transform: translateX(0);
@@ -469,11 +502,14 @@ body.dark #ribbon #address { background: #1f1f1f; color: #eee; border-color: #55
   pointer-events: auto;
   transition: transform 300ms cubic-bezier(0, 0, 0.2, 1), visibility 0s;
 }
-.backstage.hidden { display: none; }
+.backstage.closing {
+  transform: translateX(-18px);
+  transition: transform 240ms cubic-bezier(0, 0, 0.2, 1), visibility 0s linear 240ms;
+}
 .backstage-nav {
   width: 210px;
   flex-shrink: 0;
-  background: var(--accent);
+  background: var(--accent-solid);
   padding: 10px 0;
   display: flex;
   flex-direction: column;
@@ -574,7 +610,7 @@ body.dark .bs-theme-opt.active { background: var(--accent-light); color: var(--a
 body.dark .bs-list .lib-item,
 body.dark .bs-list .history-item { background: var(--card2); }
 
-/* ---------- 列图标（细线 SVG，仿 Word 2016 图标风格） ---------- */
+/* ---------- 面板图标 ---------- */
 .ph-icon { flex-shrink: 0; display: inline-flex; align-items: center; color: #444; }
 .ph-icon svg { width: 16px; height: 16px; display: block; }
 
@@ -709,44 +745,31 @@ button.mini.danger:hover { color: var(--red); border-color: var(--red); }
 .progress-bar {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--accent), #5ab0f0);
+  background: linear-gradient(90deg, var(--accent-solid), #87cfe4);
   border-radius: 999px;
   transition: width .2s;
 }
 
-/* ---------- 夜间模式（Fluent 暗色覆盖变量） ---------- */
+/* ---------- 深色主题 ---------- */
 body.dark {
-  --bg: #1f1f1f;
-  --card: #2b2b2b;
-  --card2: #252525;
-  --border: #3b3b3b;
-  --text: #f3f3f3;
-  --muted: #b9b9b9;
+  --ribbon: var(--card);
+  --ribbon-border: var(--border);
+  --bg: #151c20;
+  --card: #1c262b;
+  --card2: #202e32;
+  --border: #34454a;
+  --text: #efedf0;
+  --muted: #b9b6bd;
+  --accent: #87cfe4;
+  --accent-solid: #176c87;
+  --accent-hover: #1e7995;
+  --accent-light: #29434d;
   --shadow: 0 1px 3px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.4);
 }
-body.dark #toolbar { background: #2b2b2b; border-bottom-color: #3b3b3b; }
-body.dark #tabbar { background: #1f1f1f; border-bottom-color: #3b3b3b; }
-body.dark .tab:hover { background: rgba(255,255,255,.06); }
-body.dark .tab.active { background: #2b2b2b; border-color: #3b3b3b; }
-body.dark .tab-close:hover { background: rgba(255,255,255,.15); }
-body.dark .tab-add:hover { background: rgba(255,255,255,.1); }
 body.dark #webviews { background: #1f1f1f; }
-body.dark #address { background: #3b3b3b; border-color: #4a4a4a; color: #f3f3f3; }
-body.dark #address:focus { background: #2b2b2b; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-body.dark .ribbon-tab { color: rgba(255,255,255,.8); }
-body.dark .ribbon-tab:hover { background: rgba(255,255,255,.12); }
-body.dark #ribbon { background: #2b2b2b; border-bottom-color: #3b3b3b; }
-body.dark .ribbon-group { border-right-color: #3b3b3b; }
-body.dark .group-label { color: #b9b9b9; }
-body.dark #ribbon button { color: #f3f3f3; }
-body.dark #ribbon button:hover { background: #3b3b3b; }
-body.dark #ribbon button:active { background: #444; }
 body.dark .icon-btn:hover { background: rgba(255,255,255,.1); }
-body.dark .file-menu { background: #2b2b2b; border-color: #3b3b3b; }
-body.dark .file-item { color: #f3f3f3; }
 body.dark .file-item:hover { background: var(--accent-light); color: var(--accent); }
 body.dark .file-item.danger:hover { background: #4a2326; color: #ff8a8a; }
-body.dark .file-sep { background: #3b3b3b; }
 body.dark button.mini { background: rgba(255,255,255,.06); color: var(--muted); border-color: rgba(255,255,255,.12); }
 body.dark button.mini:hover { background: rgba(255,255,255,.12); color: var(--text); }
 body.dark .tag.ad { background: #555; }

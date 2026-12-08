@@ -30,8 +30,6 @@ const DEFAULT_SETTINGS = {
   homepage: 'https://www.bing.com',
   skipAds: true,
   adThreshold: 120,
-  fontZh: '',
-  fontEn: ''
 };
 let settings = { ...DEFAULT_SETTINGS };
 
@@ -47,8 +45,6 @@ const I18N = {
     settingsTitle: '设置', close: '关闭', theme: '夜间模式', appearance: '外观', themeLabel: '主题', themeLight: '浅色', themeDark: '深色', themeSystem: '跟随系统', lang: '语言',
     langZh: '中文', langEn: 'English', homepage: '浏览器首页',
     skipAds: '自动跳过广告', adThreshold: '广告判定时长(秒)', reset: '恢复默认',
-    setFontZh: '中文字体', setFontZhDesc: '设置全局界面中文字体（默认跟随系统）',
-    setFontEn: '英文字体', setFontEnDesc: '设置全局界面英文字体（默认跟随系统）',
     save: '保存', saved: '已保存', newTab: '新标签页',
     copy: '复制', download: '下载', cancel: '取消', delete: '删除',
     tagM3u8: 'M3U8', tagFile: '视频文件', tagMain: '正片', tagAd: '疑似广告', live: '直播流',
@@ -81,7 +77,7 @@ const I18N = {
     castWarnSuffix: '可能干扰设备发现，建议关闭后重试。',
     castRemoteStopped: '电视端已停止播放', castDisconnected: '投屏连接已断开', castFinished: '播放完成',
     castConnectFail: '连接失败：', castStartFail: '投屏失败：', castIpOk: '直连成功，已添加设备',
-    loading: '正在加载…', grpNav: '导航', grpAddr: '地址', grpAct: '操作', grpView: '显示', grpTool: '工具', grpDl: '下载', grpMedia: '媒体', grpContent: '内容', grpCast: '投屏', quit: '退出', castPick: '请先在「已下载内容」中选择要投屏的视频', grpPanel: '面板', bsInfo: '信息', appTag: '视频嗅探下载器', version: '版本', currentPage: '当前页面', bsInfoHint: '在左侧选择「已下载内容」「浏览历史」「设置」等，可管理你的视频与偏好。', tasks: '下载任务', sniff: '嗅探结果', fullscreen: '全屏', help: '帮助'
+    loading: '正在加载…', grpAct: '操作', grpView: '显示', grpTool: '工具', grpDl: '下载', grpMedia: '媒体', grpContent: '内容', grpCast: '投屏', quit: '退出', castPick: '请先在「已下载内容」中选择要投屏的视频', grpPanel: '面板', bsInfo: '信息', appTag: '视频嗅探下载器', version: '版本', currentPage: '当前页面', bsInfoHint: '在左侧选择「已下载内容」「浏览历史」「设置」等，可管理你的视频与偏好。', tasks: '下载任务', sniff: '嗅探结果', fullscreen: '全屏', help: '帮助'
   },
   en: {
     back: 'Back', forward: 'Forward', reload: 'Reload', addressPh: 'Enter URL or search',
@@ -125,7 +121,7 @@ const I18N = {
     castWarnSuffix: 'This may block discovery; consider turning it off.',
     castRemoteStopped: 'TV stopped playback', castDisconnected: 'Cast disconnected', castFinished: 'Playback finished',
     castConnectFail: 'Connect failed: ', castStartFail: 'Cast failed: ', castIpOk: 'Connected, device added',
-    loading: 'Loading…', grpNav: 'Navigate', grpAddr: 'Address', grpAct: 'Actions', grpView: 'View', grpTool: 'Tools', grpDl: 'Download', grpMedia: 'Media', grpContent: 'Content', grpCast: 'Cast', quit: 'Quit', castPick: 'Pick a video from Downloads first', grpPanel: 'Panel', bsInfo: 'Info', appTag: 'Video sniffer & downloader', version: 'Version', currentPage: 'Current page', bsInfoHint: 'Choose Downloads, History or Settings on the left to manage your videos and preferences.', tasks: 'Downloads', sniff: 'Sniffed', fullscreen: 'Full Screen', help: 'Help'
+    loading: 'Loading…', grpAct: 'Actions', grpView: 'View', grpTool: 'Tools', grpDl: 'Download', grpMedia: 'Media', grpContent: 'Content', grpCast: 'Cast', quit: 'Quit', castPick: 'Pick a video from Downloads first', grpPanel: 'Panel', bsInfo: 'Info', appTag: 'Video sniffer & downloader', version: 'Version', currentPage: 'Current page', bsInfoHint: 'Choose Downloads, History or Settings on the left to manage your videos and preferences.', tasks: 'Downloads', sniff: 'Sniffed', fullscreen: 'Full Screen', help: 'Help'
   }
 };
 
@@ -164,60 +160,7 @@ function applySettings() {
   setHomepageEl.value = settings.homepage;
   setSkipEl.checked = !!settings.skipAds;
   setThresholdEl.value = settings.adThreshold;
-  setFontZhEl.value = settings.fontZh || '';
-  setFontEnEl.value = settings.fontEn || '';
-  ensureFontOptions();
-  applyFonts();
   applyI18n();
-}
-
-// 将设置的中/英文字体应用到全局界面。
-// 未设置时按当前语言应用默认：简体中文→微软雅黑，英文→Segoe UI。
-function applyFonts() {
-  const root = document.documentElement;
-  const zh = settings.fontZh || '';
-  const en = settings.fontEn || '';
-  if (zh || en) {
-    // 中文字体放在英文后面作为 CJK 回退；两者都设时英文优先非 CJK 字符
-    const stack = [];
-    if (en) stack.push(en);
-    if (zh) stack.push(zh);
-    stack.push('"Microsoft YaHei"', 'system-ui', 'sans-serif');
-    root.style.setProperty('--app-font', stack.join(', '));
-    document.body.style.fontFamily = stack.join(', ');
-  } else {
-    // 未自定义：根据界面语言套用默认字体
-    const def = settings.lang === 'en'
-      ? '"Segoe UI", system-ui, sans-serif'
-      : '"Microsoft YaHei", "Segoe UI", system-ui, sans-serif';
-    root.style.setProperty('--app-font', def);
-    document.body.style.fontFamily = def;
-  }
-}
-
-// 系统字体下拉仅填充一次（列表来自主进程枚举）
-let fontsLoaded = false;
-function ensureFontOptions() {
-  if (fontsLoaded) return;
-  fontsLoaded = true;
-  window.api.getFonts().then((fonts) => {
-    const items = (fonts || []).filter(Boolean);
-    if (!items.length) return;
-    [setFontZhEl, setFontEnEl].forEach((sel) => {
-      const frag = document.createDocumentFragment();
-      items.forEach((f) => {
-        const opt = document.createElement('option');
-        opt.value = f;
-        opt.textContent = f;
-        frag.appendChild(opt);
-      });
-      // 保留首项“（系统默认）”，其后追加系统字体
-      while (frag.firstChild) sel.appendChild(frag.firstChild);
-    });
-    // 回填当前选中值（填充选项后需重设）
-    setFontZhEl.value = settings.fontZh || '';
-    setFontEnEl.value = settings.fontEn || '';
-  }).catch(() => {});
 }
 
 function persist() { window.api.saveSettings(settings); }
@@ -337,7 +280,8 @@ function createTab(url, activate = true) {
   titleEl.textContent = t('newTab');
   const closeEl = document.createElement('button');
   closeEl.className = 'tab-close';
-  closeEl.textContent = '×';
+  closeEl.title = t('close');
+  closeEl.innerHTML = '<svg width="14" height="14" aria-hidden="true"><use href="#vi-close"/></svg>';
   tabEl.append(titleEl, closeEl);
 
   const tab = { id: ++tabSeq, view, tabEl, titleEl, url: target, lastPageUrl: '', loading: false, progress: 0, timer: null };
@@ -402,6 +346,11 @@ document.getElementById('btn-reload').addEventListener('click', () => {
   try { if (v) v.reload(); } catch (e) { /* ignore */ }
 });
 document.getElementById('btn-go').addEventListener('click', () => navigate(addressInput.value));
+addressInput.addEventListener('click', (event) => {
+  if (event.detail === 1 && addressInput.selectionStart === addressInput.selectionEnd) {
+    addressInput.select();
+  }
+});
 addressInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') navigate(addressInput.value); });
 
 // webview 内 window.open / 弹窗 → 在前台新标签页打开
@@ -824,8 +773,6 @@ const setLangEl = document.getElementById('set-lang');
 const setHomepageEl = document.getElementById('set-homepage');
 const setSkipEl = document.getElementById('set-skip');
 const setThresholdEl = document.getElementById('set-threshold');
-const setFontZhEl = document.getElementById('set-fontzh');
-const setFontEnEl = document.getElementById('set-fonten');
 
 function openSettings() { moveSettingsHome(); returnSettingsCard(); overlay.classList.remove('hidden'); refreshCacheInfo(); }
 function closeSettings() { overlay.classList.add('hidden'); }
@@ -866,16 +813,6 @@ setThresholdEl.addEventListener('change', () => {
   persist();
   addTip(t('tipThresholdSaved'));
 });
-setFontZhEl.addEventListener('change', () => {
-  settings.fontZh = setFontZhEl.value;
-  persist();
-  applyFonts();
-});
-setFontEnEl.addEventListener('change', () => {
-  settings.fontEn = setFontEnEl.value;
-  persist();
-  applyFonts();
-});
 // 保存按钮：一次性收集所有设置项并保存，按钮短暂显示"已保存"
 document.getElementById('btn-settings-save').addEventListener('click', () => {
   settings.theme = setThemeEl.value;
@@ -884,8 +821,6 @@ document.getElementById('btn-settings-save').addEventListener('click', () => {
   settings.skipAds = setSkipEl.checked;
   const n = parseInt(setThresholdEl.value, 10);
   settings.adThreshold = isNaN(n) ? DEFAULT_SETTINGS.adThreshold : n;
-  settings.fontZh = setFontZhEl.value;
-  settings.fontEn = setFontEnEl.value;
   persist();
   applySettings();
   const btn = document.getElementById('btn-settings-save');
@@ -1300,34 +1235,23 @@ const bsContent = document.getElementById('bs-content');
 let appVersion = '';
 window.api.getVersion().then((v) => { appVersion = v || ''; });
 
-let ribbonAnimating = false;
-const RIBBON_MS = 150; // 必须与 CSS .ribbon-panel.active/.exiting 的 transform 过渡时长一致
+let activeRibbon = document.querySelector('.ribbon-panel.active');
 
-// 顺序式切换动画（Microsoft Office 2016 风格）：
-// 阶段1 旧面板向左滑出 -> 阶段2 等其完全离开后，新面板才从右滑入。两段严格顺序、绝不重叠。
-function selectRibbon(name) {
-  // 选项卡高亮立即反馈（不影响面板动画时序）
-  ribbonTabs.querySelectorAll('.ribbon-tab').forEach((t) => {
-    t.classList.toggle('active', t.dataset.ribbon === name);
+function highlightRibbon(panel) {
+  ribbonTabs.querySelectorAll('.ribbon-tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.ribbon === panel?.dataset.panel);
   });
+}
 
-  const current = document.querySelector('.ribbon-panel.active');
-  const next = document.querySelector(`.ribbon-panel[data-panel="${name}"]`);
-  if (!next || current === next) return; // 目标不存在或已是当前面板：仅更新高亮
-  if (ribbonAnimating) return;           // 动画进行中：忽略连点，避免顺序错乱
-  ribbonAnimating = true;
+function selectRibbon(name) {
+  const target = document.querySelector(`.ribbon-panel[data-panel="${name}"]`);
+  if (!target) return;
+  highlightRibbon(target);
+  if (target === activeRibbon) return;
 
-  // 阶段 1：旧面板向左滑出（.exiting 后定义，覆盖 .active 的 transform -> -100%）
-  if (current) current.classList.add('exiting');
-
-  // 阶段 2：等待旧面板完全滑出（RIBBON_MS）后，再切换 active，让新面板从右滑入（100% -> 0）
-  setTimeout(() => {
-    if (current) current.classList.remove('active', 'exiting'); // 旧面板归位到默认（右侧外、隐藏）
-    next.classList.add('active');                               // 新面板从右滑入
-
-    // 阶段 3：新面板滑入完成后释放锁，允许下一次切换
-    setTimeout(() => { ribbonAnimating = false; }, RIBBON_MS);
-  }, RIBBON_MS);
+  activeRibbon?.classList.remove('active');
+  target.classList.add('active');
+  activeRibbon = target;
 }
 
 function escapeHtml(s) {
@@ -1451,27 +1375,27 @@ function selectBackstageItem(view) {
 }
 
 function openBackstage() {
-  backstageEl.classList.remove('hidden');
-  void backstageEl.offsetWidth; // 强制 reflow，确保 display 恢复后从关闭态布局开始，再加 .open 触发滑入
+  backstageEl.classList.remove('closing');
   backstageEl.classList.add('open');
-  ribbonTabs.querySelectorAll('.ribbon-tab').forEach((t) => t.classList.remove('active'));
+  highlightRibbon(null);
   selectBackstageItem('info');
 }
 
-function closeBackstage() {
+async function closeBackstage() {
+  if (!backstageEl.classList.contains('open')) return;
   moveSettingsHome();
   returnSettingsCard();
-  backstageEl.classList.remove('open'); // 触发向右滑出（300ms，慢于功能区）
-  ribbonTabs.querySelectorAll('.ribbon-tab').forEach((t) => t.classList.remove('active'));
-  const home = ribbonTabs.querySelector('[data-ribbon="home"]');
-  if (home) home.classList.add('active');
-  // 等滑出动画结束（300ms）后再清空内容并彻底隐藏（display:none），避免滑出期间内容闪空
-  setTimeout(() => {
-    if (!backstageEl.classList.contains('open')) {
-      bsContent.innerHTML = '';
-      backstageEl.classList.add('hidden');
-    }
-  }, 300);
+  backstageEl.classList.replace('open', 'closing');
+  highlightRibbon(activeRibbon);
+
+  const slide = backstageEl.getAnimations().find(
+    (animation) => animation.transitionProperty === 'transform'
+  );
+  const finished = !slide || await slide.finished.then(() => true, () => false);
+  if (finished && backstageEl.classList.contains('closing')) {
+    backstageEl.classList.remove('closing');
+    bsContent.innerHTML = '';
+  }
 }
 
 ribbonTabs.querySelectorAll('.ribbon-tab').forEach((tab) => {
@@ -1500,7 +1424,7 @@ backstageEl.querySelectorAll('.bs-nav-item').forEach((item) => {
 
 document.getElementById('bs-back').addEventListener('click', closeBackstage);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !backstageEl.classList.contains('hidden')) closeBackstage();
+  if (e.key === 'Escape' && backstageEl.classList.contains('open')) closeBackstage();
 });
 
 function toggleTheme() {

@@ -1,0 +1,7 @@
+/* Windows app typography. The two families cover Latin and Simplified Chinese. */
+html {
+  font-family: "Segoe UI Variable Text", "Microsoft YaHei UI" !important;
+}
+body, button, input, select, textarea {
+  font-family: inherit !important;
+}

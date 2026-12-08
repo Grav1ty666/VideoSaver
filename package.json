@@ -13,7 +13,7 @@
     "ffmpeg-static": "^5.2.0"
   },
   "devDependencies": {
-    "electron": "^30.0.9",
+    "electron": "45.6.1",
     "electron-builder": "^24.13.3"
   },
   "build": {
@@ -39,7 +39,10 @@
       "node_modules/ffmpeg-static/**"
     ],
     "extraResources": [
-      { "from": "build/vc_redist.x64.exe", "to": "vc_redist.x64.exe" }
+      {
+        "from": "build/vc_redist.x64.exe",
+        "to": "vc_redist.x64.exe"
+      }
     ],
     "asarUnpack": [
       "node_modules/ffmpeg-static/**"

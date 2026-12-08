@@ -1,0 +1,19 @@
+/* Keep the desktop arrow across the application. Editable text uses an I-beam. */
+@layer app-cursor {
+  *, *::before, *::after {
+    cursor: default !important;
+  }
+
+  textarea,
+  input:not([type]),
+  input:is([type="text"], [type="search"], [type="url"], [type="tel"],
+           [type="email"], [type="password"], [type="number"]),
+  [contenteditable]:is([contenteditable=""], [contenteditable="true"],
+                        [contenteditable="plaintext-only"]),
+  [contenteditable]:is([contenteditable=""], [contenteditable="true"],
+                        [contenteditable="plaintext-only"]) :not(
+    [contenteditable="false"], [contenteditable="false"] *
+  ) {
+    cursor: text !important;
+  }
+}

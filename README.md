@@ -99,3 +99,7 @@ CHANGELOG.md        版本更新日志
 欢迎在 [GitHub Issues](https://github.com/Grav1ty666/VideoSaver/issues) 提交问题或建议。反馈播放或下载问题时，请说明 VideoSaver 版本、Windows 版本、复现步骤及现象；不要上传含 Cookie、令牌或私人链接的请求日志。
 
 Copyright © 2026 mali040929@gmail.com
+
+## 视觉识别
+
+界面线条图标取自 [Grav1ty666 视觉识别系统](https://github.com/Grav1ty666/visual-identity-system/tree/9e8a4f0490b327792ca62d73d703e5f391122b6c)。应用图标原稿为 [`renderer/app-icon.svg`](renderer/app-icon.svg)，Windows 图标包含 16、24、32、48、64、128 和 256 px。

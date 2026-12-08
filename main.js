@@ -1,15 +1,10 @@
-const { app, BrowserWindow, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { execFile } = require('child_process');
 const { downloadM3u8, downloadFile, cancelDownload, probeM3u8 } = require('./downloader');
 const cast = require('./cast');
-
-// 高 DPI 支持：以原生分辨率渲染，避免 1080p 下界面发虚
-app.commandLine.appendSwitch('high-dpi-support', '1');
-// 注意：不再强制 force-device-scale-factor=1，改由 Electron 自动采用系统真实 DPI / 缩放比例。
-// 否则在 1080p 且系统缩放 >100% 的屏幕上会按 1x 渲染再被系统拉伸，导致界面字体发虚。
 
 let mainWindow = null;
 const seenUrls = new Set();
@@ -78,8 +73,6 @@ const DEFAULT_SETTINGS = {
   homepage: 'https://www.bing.com',
   skipAds: true,
   adThreshold: 120,        // 秒，短于此的视频按广告处理
-  fontZh: '',              // 中文字体（空=系统默认）
-  fontEn: ''               // 英文字体（空=系统默认）
 };
 let appSettings = { ...DEFAULT_SETTINGS };
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -261,7 +254,7 @@ function createSplashWindow() {
     center: true,            // 屏幕居中
     transparent: false,
     alwaysOnTop: true,       // 启动期间始终置顶
-    backgroundColor: '#ffffff',
+    backgroundColor: '#176c87',
     icon: path.join(__dirname, 'app.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'splash-preload.js'),
@@ -275,13 +268,19 @@ function createSplashWindow() {
 }
 
 // ---- Stage 2：主程序全尺寸窗口 ----
-function createMainWindow() {
+function createMainWindow(display = screen.getPrimaryDisplay()) {
+  // Electron 的显示器工作区和窗口尺寸都使用 DIP。
+  const { x, y, width, height } = display.workArea;
+  const windowWidth = Math.min(1360, width);
+  const windowHeight = Math.min(900, height);
   mainWindow = new BrowserWindow({
-    width: 1360,
-    height: 900,
+    width: windowWidth,
+    height: windowHeight,
+    x: x + Math.floor((width - windowWidth) / 2),
+    y: y + Math.floor((height - windowHeight) / 2),
     title: 'VideoSaver',
     icon: path.join(__dirname, 'app.ico'),
-    backgroundColor: '#2b579a',
+    backgroundColor: '#fcfbf8',
     frame: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -332,8 +331,8 @@ function createMainWindow() {
         items.push({ label: '复制图片地址', click: () => { try { clipboard.writeText(params.srcURL); } catch (e) {} } });
         items.push({ type: 'separator' });
       }
-      items.push({ label: '后退', enabled: !!contents.canGoBack(), click: () => { try { contents.goBack(); } catch (e) {} } });
-      items.push({ label: '前进', enabled: !!contents.canGoForward(), click: () => { try { contents.goForward(); } catch (e) {} } });
+      items.push({ label: '后退', enabled: !!contents.navigationHistory.canGoBack(), click: () => { try { contents.navigationHistory.goBack(); } catch (e) {} } });
+      items.push({ label: '前进', enabled: !!contents.navigationHistory.canGoForward(), click: () => { try { contents.navigationHistory.goForward(); } catch (e) {} } });
       items.push({ label: '重新加载', click: () => { try { contents.reload(); } catch (e) {} } });
       items.push({ type: 'separator' });
       items.push({ label: '新建标签页', click: () => openNewTab(normalizeHomepage(appSettings.homepage), true) });
@@ -453,43 +452,6 @@ ipcMain.handle('settings-update', (event, patch) => {
   saveSettings();
   return appSettings;
 });
-
-// ---------------- 系统字体列表（跨平台枚举） ----------------
-// Windows：读取注册表已安装字体名；macOS/Linux：返回常用字体回退列表
-function listSystemFonts() {
-  if (process.platform === 'win32') {
-    return new Promise((resolve) => {
-      // 注册表里字体值形如 "Microsoft YaHei & Microsoft YaHei UI (TrueType)"，
-      // 我们提取各级键名（即字体族名）作为可选项
-      const ps = [
-        'Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts" |',
-        'Select-Object -Property * -ExcludeProperty PSPath,PSParentPath,PSChildName,PSDrive,PSProvider |',
-        'ForEach-Object { $_.PSObject.Properties.Name }'
-      ].join(' ');
-      execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 8000 },
-        (err, stdout) => {
-          if (err) return resolve([]);
-          const names = stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-          // 去重并排序
-          const set = new Set();
-          names.forEach((n) => {
-            // 去掉 "(TrueType)" / "& xxx UI" 等后缀，保留可读字体族名
-            const bare = n.replace(/\(.*?\)/g, '').replace(/&.*$/g, '').replace(/TrueType$/i, '').trim();
-            if (bare) set.add(bare);
-          });
-          resolve([...set].sort((a, b) => a.localeCompare(b)));
-        });
-    });
-  }
-  // 非 Windows：给出常见字体回退，保证下拉可用
-  return Promise.resolve([
-    'sans-serif', 'serif', 'monospace',
-    'Arial', 'Segoe UI', 'Tahoma', 'Verdana', 'Times New Roman', 'Courier New',
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'SimSun', 'SimHei'
-  ]);
-}
-
-ipcMain.handle('fonts-list', async () => listSystemFonts());
 
 // ---------------- 缓存查询 / 清除 ----------------
 // 仅清理浏览器 HTTP 缓存相关目录，不删 Local Storage，避免登录态丢失

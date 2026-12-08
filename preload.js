@@ -19,7 +19,6 @@ contextBridge.exposeInMainWorld('api', {
   // 设置
   getSettings: () => ipcRenderer.invoke('settings-get'),
   saveSettings: (s) => ipcRenderer.invoke('settings-update', s),
-  getFonts: () => ipcRenderer.invoke('fonts-list'),
   // 缓存
   getCacheInfo: () => ipcRenderer.invoke('cache-info'),
   clearCache: () => ipcRenderer.invoke('cache-clear'),

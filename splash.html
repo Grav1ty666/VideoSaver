@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
   <title>VideoSaver</title>
+  <link rel="stylesheet" href="renderer/app-cursor.css" />
+  <link rel="stylesheet" href="renderer/app-font.css" />
   <style>
     html, body { margin: 0; height: 100%; }
     body {
-      background: #2b579a;            /* Word 同款蓝（R43 G87 B154） */
+      background: #176c87;
       color: #fff;
-      /* 中文界面默认微软雅黑，英文界面默认 Segoe UI；与软件本体一致 */
-      font-family: "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif;
       overflow: hidden;
       user-select: none;
       -webkit-font-smoothing: antialiased;
@@ -33,7 +33,7 @@
       animation: slideInLeft .4s ease both;
     }
     .tb-left { display: flex; align-items: center; padding: 8px 12px; }
-    .tb-icon { width: 20px; height: 20px; border-radius: 4px; }
+    .tb-icon { width: 20px; height: 20px; border-radius: 4px; filter: invert(1) brightness(1.1); }
     .tb-right { display: flex; -webkit-app-region: no-drag; }
     .win-ctl {
       width: 34px; height: 32px; border: none; background: transparent; color: #fff;
@@ -74,7 +74,7 @@
   <!-- 标题栏：左上角图标 + 右上角最小化/关闭 -->
   <div id="titlebar">
     <div class="tb-left">
-      <img class="tb-icon" src="app.png" alt="VideoSaver" />
+      <img class="tb-icon" src="renderer/app-icon.svg" alt="VideoSaver" />
     </div>
     <div class="tb-right">
       <button class="win-ctl" id="splash-min" title="最小化" aria-label="最小化">—</button>

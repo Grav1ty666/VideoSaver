@@ -3,39 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <title>VideoSaver</title>
+  <link rel="stylesheet" href="app-cursor.css" />
+  <link rel="stylesheet" href="app-font.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Graphics from https://github.com/Grav1ty666/visual-identity-system/tree/9e8a4f0490b327792ca62d73d703e5f391122b6c/icons/original -->
+  <svg class="icon-definitions" aria-hidden="true">
+    <symbol id="vi-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 12H5M11 18l-6-6 6-6"/>
+    </symbol>
+    <symbol id="vi-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="vi-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="vi-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 7.75V12l3 1.85"/>
+    </symbol>
+    <symbol id="vi-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="vi-computer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="12" rx="1.75"/>
+      <path d="M12 16v4m-4 0h8"/>
+    </symbol>
+    <symbol id="vi-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>
+    </symbol>
+    <symbol id="vi-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7a2 2 0 0 1 2-2h4.5l2.25 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+    </symbol>
+    <symbol id="vi-fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/>
+    </symbol>
+    <symbol id="vi-help-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M9.5 9.15a2.55 2.55 0 0 1 5.05.5c0 1.7-2.55 2.35-2.55 3.95m0 2.8h.01"/>
+    </symbol>
+    <symbol id="vi-logs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13.5 3H6a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-11ZM13.5 3v5.5h6M8 10.5h.1m2.9 0h2.5m-5.5 3.5h.1m2.9 0h5m-8 3.5h.1m2.9 0h5"/>
+    </symbol>
+    <symbol id="vi-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/>
+    </symbol>
+    <symbol id="vi-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.5 14a8.5 8.5 0 1 1-10.5-10.5A8.5 8.5 0 0 0 20.5 14Z"/>
+    </symbol>
+    <symbol id="vi-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="vi-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 5.5v5h-5M4 18.5v-5h5M4.5 9.25A8 8 0 0 1 18 6.5l2 4m-.5 4.25A8 8 0 0 1 6 17.5l-2-4"/>
+    </symbol>
+    <symbol id="vi-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="10.5" cy="10.5" r="5.75"/>
+      <path d="m14.6 14.6 5.15 5.15"/>
+    </symbol>
+    <symbol id="vi-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m10 3.25-.55 2.7-1.65.95-2.65-.85-2 3.45 2.05 1.85v1.9l-2.05 1.85 2 3.45 2.65-.85 1.65.95.55 2.7h4l.55-2.7 1.65-.95 2.65.85 2-3.45-2.05-1.85v-1.9l2.05-1.85-2-3.45-2.65.85-1.65-.95-.55-2.7Z"/>
+      <circle cx="12" cy="12.25" r="3"/>
+    </symbol>
+    <symbol id="vi-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5 14.5 9.5 20.5 12l-6 2.5-2.5 6-2.5-6L3.5 12l6-2.5 2.5-6Z"/>
+    </symbol>
+    <symbol id="vi-window-maximize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/>
+    </symbol>
+  </svg>
   <!-- 标题栏（Office 2016：快速访问工具栏 + 文档标题 + 窗口控制） -->
   <div id="titlebar">
     <div id="qat">
       <button class="qat-btn" id="qat-new" data-i18n-title="newTab" title="新建标签" aria-label="新建标签">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <svg width="15" height="15" aria-hidden="true"><use href="#vi-plus"/></svg>
       </button>
       <button class="qat-btn" id="qat-back" data-i18n-title="back" title="后退" aria-label="后退">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        <svg width="15" height="15" aria-hidden="true"><use href="#vi-arrow-left"/></svg>
       </button>
       <button class="qat-btn" id="qat-forward" data-i18n-title="forward" title="前进" aria-label="前进">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        <svg width="15" height="15" aria-hidden="true"><use href="#vi-arrow-right"/></svg>
       </button>
       <button class="qat-btn" id="qat-reload" data-i18n-title="reload" title="刷新" aria-label="刷新">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <svg width="15" height="15" aria-hidden="true"><use href="#vi-refresh"/></svg>
       </button>
       <button class="qat-btn" id="qat-save" title="已保存视频" aria-label="已保存视频">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <svg width="15" height="15" aria-hidden="true"><use href="#vi-download"/></svg>
       </button>
       <span class="qat-sep"></span>
     </div>
-    <div id="title-text">VideoSaver</div>
+    <div class="window-brand"><img src="app-icon.svg" alt="" /><span id="title-text">VideoSaver</span></div>
     <div id="window-controls">
       <button id="win-min" class="win-ctl" title="最小化" aria-label="最小化">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="6" y1="17" x2="18" y2="17"/></svg>
+        <svg width="14" height="14" aria-hidden="true"><use href="#vi-minus"/></svg>
       </button>
       <button id="win-max" class="win-ctl" title="最大化" aria-label="最大化">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+        <svg width="14" height="14" aria-hidden="true"><use href="#vi-window-maximize"/></svg>
       </button>
       <button id="win-close" class="win-ctl win-close" title="关闭" aria-label="关闭">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        <svg width="14" height="14" aria-hidden="true"><use href="#vi-close"/></svg>
       </button>
     </div>
   </div>
@@ -48,19 +115,16 @@
         <button class="ribbon-tab" data-ribbon="tools">工具</button>
     </div>
     <div class="ribbon-help" data-i18n-title="help" title="帮助">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1 1-1 1.8"/><line x1="12" y1="16" x2="12" y2="16.5"/></svg>
+      <svg width="15" height="15" aria-hidden="true"><use href="#vi-help-circle"/></svg>
     </div>
   </div>
 
   <!-- 文件 Backstage 视图（点击“文件”进入，仿 Word） -->
-  <div id="backstage" class="backstage hidden">
+  <div id="backstage" class="backstage">
     <div class="backstage-nav">
       <button class="bs-back" id="bs-back" title="返回" aria-label="返回">
         <span class="back-arrow">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
+          <svg width="14" height="14" aria-hidden="true"><use href="#vi-arrow-left"/></svg>
         </span>
       </button>
       <button class="bs-nav-item active" data-bs="info"><span data-i18n="bsInfo">信息</span></button>
@@ -82,45 +146,17 @@
     <div class="ribbon-panel active" data-panel="home">
       <div class="ribbon-group">
         <div class="group-btns">
-          <button class="rb-btn" id="btn-back" data-i18n-title="back" title="后退">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
-            <span class="rb-txt" data-i18n="back">后退</span>
-          </button>
-          <button class="rb-btn" id="btn-forward" data-i18n-title="forward" title="前进">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-            <span class="rb-txt" data-i18n="forward">前进</span>
-          </button>
-          <button class="rb-btn" id="btn-reload" data-i18n-title="reload" title="刷新">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span>
-            <span class="rb-txt" data-i18n="reload">刷新</span>
-          </button>
-        </div>
-        <div class="group-label" data-i18n="grpNav">导航</div>
-        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
-      </div>
-      <div class="ribbon-group grow">
-        <div class="group-btns">
-          <input id="address" type="text" data-i18n-ph="addressPh" placeholder="输入网址或搜索内容" spellcheck="false" />
-          <button class="rb-btn" id="btn-go">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-            <span class="rb-txt" data-i18n="go">前往</span>
-          </button>
-        </div>
-        <div class="group-label" data-i18n="grpAddr">地址</div>
-      </div>
-      <div class="ribbon-group">
-        <div class="group-btns">
           <button class="rb-btn primary" id="btn-sniff-download">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-download"/></svg></span>
             <span class="rb-txt"><span data-i18n="sniffDownload">一键嗅探下载</span><span id="sniff-badge" class="badge hidden">0</span></span>
           </button>
           <button class="rb-btn" id="btn-ribbon-tasks" data-i18n-title="taskTitle" title="下载任务">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-logs"/></svg></span>
             <span class="rb-txt" data-i18n="tasks">下载任务</span>
           </button>
         </div>
         <div class="group-label" data-i18n="grpDl">下载</div>
-        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+        <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
       </div>
     </div>
 
@@ -129,21 +165,21 @@
       <div class="ribbon-group">
         <div class="group-btns">
           <button class="rb-btn" id="btn-ribbon-sniff" data-i18n-title="sniffTitle" title="嗅探结果">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-search"/></svg></span>
             <span class="rb-txt" data-i18n="sniff">嗅探结果</span>
           </button>
           <button class="rb-btn" id="btn-ribbon-history" data-i18n-title="historyTitle" title="浏览历史">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-clock"/></svg></span>
             <span class="rb-txt" data-i18n="historyTitle">浏览历史</span>
           </button>
         </div>
         <div class="group-label" data-i18n="grpMedia">媒体</div>
-        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+        <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
       </div>
       <div class="ribbon-group">
         <div class="group-btns">
           <button class="rb-btn" id="btn-ribbon-library" data-i18n-title="library" title="已下载内容">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M6 6h.01M10 6h.01M14 6h.01"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-folder"/></svg></span>
             <span class="rb-txt" data-i18n="library">已下载</span>
           </button>
         </div>
@@ -152,21 +188,21 @@
       <div class="ribbon-group">
         <div class="group-btns">
           <button class="rb-btn" id="btn-ribbon-theme" data-i18n-title="theme" title="夜间模式">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-moon"/></svg></span>
             <span class="rb-txt" data-i18n="theme">夜间模式</span>
           </button>
           <button class="rb-btn" id="btn-ribbon-fullscreen" data-i18n-title="fullscreen" title="全屏">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-fullscreen"/></svg></span>
             <span class="rb-txt" data-i18n="fullscreen">全屏</span>
           </button>
         </div>
         <div class="group-label" data-i18n="grpView">显示</div>
-        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+        <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
       </div>
       <div class="ribbon-group">
         <div class="group-btns">
           <button class="rb-btn" id="btn-ribbon-cast" data-i18n-title="cast" title="投屏">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 11a4 4 0 0 1 4-4"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-computer"/></svg></span>
             <span class="rb-txt" data-i18n="cast">投屏</span>
           </button>
         </div>
@@ -175,28 +211,48 @@
       <div class="ribbon-group">
         <div class="group-btns">
           <button class="rb-btn" id="btn-settings" data-i18n-title="settings" title="设置">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-settings"/></svg></span>
             <span class="rb-txt" data-i18n="settings">设置</span>
           </button>
           <button class="rb-btn" id="btn-ribbon-appearance" data-i18n-title="appearance" title="外观">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="11" r="2.5"/><circle cx="8.5" cy="8" r="2.5"/><circle cx="6.5" cy="14" r="2.5"/><path d="M12 22a10 10 0 1 1 0-20c4 0 7.5 2.5 9 6-3 .5-5 2-6.5 4.5C13 15.5 12.5 18.5 12 22z"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-sparkle"/></svg></span>
             <span class="rb-txt" data-i18n="appearance">外观</span>
           </button>
           <button class="rb-btn" id="btn-ribbon-newtab" data-i18n-title="newTab" title="新建标签">
-            <span class="rb-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+            <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-plus"/></svg></span>
             <span class="rb-txt" data-i18n="newTab">新建标签</span>
           </button>
         </div>
         <div class="group-label" data-i18n="grpTool">工具</div>
-        <div class="group-launcher" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 11 12 15 16 11"/></svg></div>
+        <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
       </div>
     </div>
   </div>
 
-  <!-- 标签页栏 -->
-  <div id="tabbar">
-    <div id="tabs"></div>
-    <button id="btn-new-tab" class="tab-add" data-i18n-title="newTab" title="新标签页" aria-label="新标签页">+</button>
+  <div id="browser-chrome">
+    <div id="tabbar">
+      <div id="tabs"></div>
+      <button id="btn-new-tab" class="tab-add" data-i18n-title="newTab" title="新标签页" aria-label="新标签页"><svg width="16" height="16" aria-hidden="true"><use href="#vi-plus"/></svg></button>
+    </div>
+    <div class="browser-navigation">
+      <button class="browser-nav-btn" id="btn-back" data-i18n-title="back" title="后退">
+        <svg width="16" height="16" aria-hidden="true"><use href="#vi-arrow-left"/></svg>
+      </button>
+      <button class="browser-nav-btn" id="btn-forward" data-i18n-title="forward" title="前进">
+        <svg width="16" height="16" aria-hidden="true"><use href="#vi-arrow-right"/></svg>
+      </button>
+      <button class="browser-nav-btn" id="btn-reload" data-i18n-title="reload" title="刷新">
+        <svg width="16" height="16" aria-hidden="true"><use href="#vi-refresh"/></svg>
+      </button>
+      <div class="address-bar">
+        <svg class="address-icon" width="16" height="16" aria-hidden="true"><use href="#vi-search"/></svg>
+        <input id="address" type="text" data-i18n-ph="addressPh" placeholder="输入网址或搜索内容" spellcheck="false" />
+        <button id="btn-go">
+          <svg width="14" height="14" aria-hidden="true"><use href="#vi-arrow-right"/></svg>
+          <span class="rb-txt" data-i18n="go">前往</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- 页面加载进度条（覆盖在浏览器区域顶部，不占布局） -->
@@ -280,14 +336,6 @@
         <div class="setting-row">
           <label data-i18n="skipAds">自动跳过广告</label>
           <label class="switch"><input type="checkbox" id="set-skip" /><span class="slider"></span></label>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="setFontZh">中文字体</label>
-          <select id="set-fontzh" class="set-input font-select"><option value="">（系统默认）</option></select>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="setFontEn">英文字体</label>
-          <select id="set-fonten" class="set-input font-select"><option value="">（系统默认）</option></select>
         </div>
         <div class="setting-row">
           <label data-i18n="adThreshold">广告判定时长(秒)</label>
