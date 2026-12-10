@@ -1,6 +1,6 @@
 {
   "name": "videosaver",
-  "version": "4.5.1",
+  "version": "4.6.0",
   "productName": "VideoSaver",
   "description": "内置浏览器的 m3u8 嗅探下载器",
   "main": "main.js",

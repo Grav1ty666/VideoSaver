@@ -13,7 +13,7 @@ VideoSaver 是一个面向 Windows x64 的视频下载工具。它内置 Chromiu
 
 ## 下载与运行
 
-- [下载最新稳定版](https://github.com/Grav1ty666/VideoSaver/releases/latest)：Windows x64 安装包
+- [下载 Windows x64 安装包（4.6.0）](https://github.com/Grav1ty666/VideoSaver/releases/download/v4.6.0/VideoSaver_4.6.0_setup.exe) · [查看最新版说明](https://github.com/Grav1ty666/VideoSaver/releases/latest)
 - [查看全部版本](https://github.com/Grav1ty666/VideoSaver/releases)：稳定版与 Beta 历史版本
 - 发布说明中提供更新记录；下载后可按 Releases 中的 `SHA256SUMS.txt` 核对文件
 

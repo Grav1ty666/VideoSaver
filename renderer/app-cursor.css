@@ -2,6 +2,7 @@
 @layer app-cursor {
   *, *::before, *::after {
     cursor: default !important;
+    user-select: none !important;
   }
 
   textarea,
@@ -15,5 +16,6 @@
     [contenteditable="false"], [contenteditable="false"] *
   ) {
     cursor: text !important;
+    user-select: text !important;
   }
 }

@@ -1,16 +1,4 @@
-/* Huawei HarmonyOS Sans SC, bundled unmodified with its license in fonts/. */
-@font-face {
-  font-family: "HarmonyOS Sans SC";
-  src: url("./fonts/HarmonyOS_Sans_SC_Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-display: block;
-}
-@font-face {
-  font-family: "HarmonyOS Sans SC";
-  src: url("./fonts/HarmonyOS_Sans_SC_Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-display: block;
-}
+/* Windows shell typography. Keep the page's own fonts in the native browser view. */
 html, html *, html *::before, html *::after {
-  font-family: "HarmonyOS Sans SC" !important;
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Microsoft YaHei UI", "Segoe UI", sans-serif !important;
 }

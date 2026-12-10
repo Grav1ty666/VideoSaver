@@ -85,10 +85,10 @@
       <button class="qat-btn" id="qat-new" data-i18n-title="newTab" title="新建标签" aria-label="新建标签">
         <svg width="15" height="15" aria-hidden="true"><use href="#vi-plus"/></svg>
       </button>
-      <button class="qat-btn" id="qat-back" data-i18n-title="back" title="后退" aria-label="后退">
+      <button class="qat-btn" id="qat-back" disabled data-i18n-title="back" title="后退" aria-label="后退">
         <svg width="15" height="15" aria-hidden="true"><use href="#vi-arrow-left"/></svg>
       </button>
-      <button class="qat-btn" id="qat-forward" data-i18n-title="forward" title="前进" aria-label="前进">
+      <button class="qat-btn" id="qat-forward" disabled data-i18n-title="forward" title="前进" aria-label="前进">
         <svg width="15" height="15" aria-hidden="true"><use href="#vi-arrow-right"/></svg>
       </button>
       <button class="qat-btn" id="qat-reload" data-i18n-title="reload" title="刷新" aria-label="刷新">
@@ -119,6 +119,13 @@
     <div class="ribbon-tabs" id="ribbon-tabs">
         <button class="ribbon-tab active" data-ribbon="home">开始</button>
         <button class="ribbon-tab" data-ribbon="tools">工具</button>
+    </div>
+    <div class="ribbon-shortcuts">
+      <button id="download-status" type="button" data-i18n-title="taskTitle" title="下载任务" aria-label="下载任务"><svg width="16" height="16" aria-hidden="true"><use href="#vi-download"/></svg></button>
+      <button id="toolbar-history" type="button" data-i18n-title="historyTitle" title="浏览历史" aria-label="浏览历史"><svg width="16" height="16" aria-hidden="true"><use href="#vi-clock"/></svg></button>
+      <button id="toolbar-library" type="button" data-i18n-title="libraryTitle" title="已下载内容" aria-label="已下载内容"><svg width="16" height="16" aria-hidden="true"><use href="#vi-folder"/></svg></button>
+      <button id="toolbar-reload" type="button" data-i18n-title="reload" title="刷新" aria-label="刷新"><svg width="16" height="16" aria-hidden="true"><use href="#vi-refresh"/></svg></button>
+      <button id="toolbar-settings" type="button" data-i18n-title="settings" title="设置" aria-label="设置"><svg width="16" height="16" aria-hidden="true"><use href="#vi-settings"/></svg></button>
     </div>
     <div class="ribbon-help" data-i18n-title="help" title="帮助">
       <svg width="15" height="15" aria-hidden="true"><use href="#vi-help-circle"/></svg>
@@ -153,11 +160,11 @@
       <div class="ribbon-panel active" data-panel="home">
         <div class="ribbon-group">
           <div class="group-btns">
-            <button class="rb-btn" id="btn-back" data-i18n-title="back" title="后退">
+            <button class="rb-btn" id="btn-back" disabled data-i18n-title="back" title="后退">
               <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-arrow-left"/></svg></span>
               <span class="rb-txt" data-i18n="back">后退</span>
             </button>
-            <button class="rb-btn" id="btn-forward" data-i18n-title="forward" title="前进">
+            <button class="rb-btn" id="btn-forward" disabled data-i18n-title="forward" title="前进">
               <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-arrow-right"/></svg></span>
               <span class="rb-txt" data-i18n="forward">前进</span>
             </button>
@@ -186,7 +193,7 @@
           <div class="group-btns">
             <button class="rb-btn rb-btn-wide primary" id="btn-sniff-download">
               <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-download"/></svg></span>
-              <span class="rb-txt"><span data-i18n="sniffDownload">一键嗅探下载</span><span id="sniff-badge" class="badge hidden">0</span></span>
+              <span class="rb-txt"><span data-i18n="sniffDownload">一键嗅探下载</span></span><span id="sniff-badge" class="badge hidden">0</span>
             </button>
             <button class="rb-btn" id="btn-ribbon-tasks" data-i18n-title="taskTitle" title="下载任务">
               <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-logs"/></svg></span>
@@ -196,97 +203,98 @@
           <div class="group-label" data-i18n="grpDl">下载</div>
           <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
         </div>
-        <div class="ribbon-status-group">
-          <button id="download-status" type="button" data-i18n-title="taskTitle" title="下载任务" aria-label="下载任务">
-            <span class="download-status-idle">
-              <svg width="16" height="16" aria-hidden="true"><use href="#vi-download"/></svg>
-              <span data-i18n="downloadIdle">暂无进行中的下载</span>
-            </span>
-            <span id="download-status-metrics" class="download-status-metrics" hidden>
-              <span><span data-i18n="downloadSpeed">速度</span><strong id="download-speed">—</strong></span>
-              <span><span data-i18n="downloadSize">大小</span><strong id="download-size">—</strong></span>
-              <span><span id="download-time-label">剩余</span><strong id="download-time">—</strong></span>
-            </span>
-          </button>
-        </div>
+
       </div>
 
       <!-- 工具（合并 插入 / 视图 / 工具 全部功能） -->
       <div class="ribbon-panel" data-panel="tools">
-        <div class="ribbon-group">
-          <div class="group-btns">
-            <button class="rb-btn" id="btn-ribbon-sniff" data-i18n-title="sniffTitle" title="嗅探结果">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-search"/></svg></span>
-              <span class="rb-txt" data-i18n="sniff">嗅探结果</span>
-            </button>
-            <button class="rb-btn" id="btn-ribbon-history" data-i18n-title="historyTitle" title="浏览历史">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-clock"/></svg></span>
-              <span class="rb-txt" data-i18n="historyTitle">浏览历史</span>
-            </button>
+        <div class="ribbon-tool-groups">
+          <div class="ribbon-group">
+            <div class="group-btns">
+              <button class="rb-btn" id="btn-ribbon-sniff" data-i18n-title="sniffTitle" title="嗅探结果">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-search"/></svg></span>
+                <span class="rb-txt" data-i18n="sniff">嗅探结果</span>
+              </button>
+              <button class="rb-btn" id="btn-ribbon-history" data-i18n-title="historyTitle" title="浏览历史">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-clock"/></svg></span>
+                <span class="rb-txt" data-i18n="historyTitle">浏览历史</span>
+              </button>
+            </div>
+            <div class="group-label" data-i18n="grpMedia">媒体</div>
+            <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
           </div>
-          <div class="group-label" data-i18n="grpMedia">媒体</div>
-          <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
-        </div>
-        <div class="ribbon-group">
-          <div class="group-btns">
-            <button class="rb-btn" id="btn-ribbon-library" data-i18n-title="library" title="已下载内容">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-folder"/></svg></span>
-              <span class="rb-txt" data-i18n="library">已下载</span>
-            </button>
+          <div class="ribbon-group">
+            <div class="group-btns">
+              <button class="rb-btn" id="btn-ribbon-library" data-i18n-title="library" title="已下载内容">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-folder"/></svg></span>
+                <span class="rb-txt" data-i18n="library">已下载</span>
+              </button>
+            </div>
+            <div class="group-label" data-i18n="grpContent">内容</div>
           </div>
-          <div class="group-label" data-i18n="grpContent">内容</div>
-        </div>
-        <div class="ribbon-group">
-          <div class="group-btns">
-            <button class="rb-btn" id="btn-ribbon-theme" data-i18n-title="theme" title="夜间模式">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-moon"/></svg></span>
-              <span class="rb-txt" data-i18n="theme">夜间模式</span>
-            </button>
-            <button class="rb-btn" id="btn-ribbon-fullscreen" data-i18n-title="fullscreen" title="全屏">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-fullscreen"/></svg></span>
-              <span class="rb-txt" data-i18n="fullscreen">全屏</span>
-            </button>
+          <div class="ribbon-group">
+            <div class="group-btns">
+              <button class="rb-btn" id="btn-ribbon-theme" data-i18n-title="theme" title="夜间模式">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-moon"/></svg></span>
+                <span class="rb-txt" data-i18n="theme">夜间模式</span>
+              </button>
+              <button class="rb-btn" id="btn-ribbon-fullscreen" data-i18n-title="fullscreen" title="全屏">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-fullscreen"/></svg></span>
+                <span class="rb-txt" data-i18n="fullscreen">全屏</span>
+              </button>
+            </div>
+            <div class="group-label" data-i18n="grpView">显示</div>
+            <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
           </div>
-          <div class="group-label" data-i18n="grpView">显示</div>
-          <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
-        </div>
-        <div class="ribbon-group">
-          <div class="group-btns">
-            <button class="rb-btn" id="btn-ribbon-cast" data-i18n-title="cast" title="投屏">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-computer"/></svg></span>
-              <span class="rb-txt" data-i18n="cast">投屏</span>
-            </button>
+          <div class="ribbon-group">
+            <div class="group-btns">
+              <button class="rb-btn" id="btn-ribbon-cast" data-i18n-title="cast" title="投屏">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-computer"/></svg></span>
+                <span class="rb-txt" data-i18n="cast">投屏</span>
+              </button>
+            </div>
+            <div class="group-label" data-i18n="grpCast">投屏</div>
           </div>
-          <div class="group-label" data-i18n="grpCast">投屏</div>
-        </div>
-        <div class="ribbon-group">
-          <div class="group-btns">
-            <button class="rb-btn" id="btn-settings" data-i18n-title="settings" title="设置">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-settings"/></svg></span>
-              <span class="rb-txt" data-i18n="settings">设置</span>
-            </button>
-            <button class="rb-btn" id="btn-ribbon-appearance" data-i18n-title="appearance" title="外观">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-sparkle"/></svg></span>
-              <span class="rb-txt" data-i18n="appearance">外观</span>
-            </button>
-            <button class="rb-btn" id="btn-ribbon-newtab" data-i18n-title="newTab" title="新建标签">
-              <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-plus"/></svg></span>
-              <span class="rb-txt" data-i18n="newTab">新建标签</span>
-            </button>
+          <div class="ribbon-group">
+            <div class="group-btns">
+              <button class="rb-btn" id="btn-settings" data-i18n-title="settings" title="设置">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-settings"/></svg></span>
+                <span class="rb-txt" data-i18n="settings">设置</span>
+              </button>
+              <button class="rb-btn" id="btn-ribbon-appearance" data-i18n-title="appearance" title="外观">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-sparkle"/></svg></span>
+                <span class="rb-txt" data-i18n="appearance">外观</span>
+              </button>
+              <button class="rb-btn" id="btn-ribbon-newtab" data-i18n-title="newTab" title="新建标签">
+                <span class="rb-ico"><svg width="22" height="22" aria-hidden="true"><use href="#vi-plus"/></svg></span>
+                <span class="rb-txt" data-i18n="newTab">新建标签</span>
+              </button>
+            </div>
+            <div class="group-label" data-i18n="grpTool">工具</div>
+            <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
           </div>
-          <div class="group-label" data-i18n="grpTool">工具</div>
-          <div class="group-launcher" aria-hidden="true"><svg width="11" height="11" aria-hidden="true"><use href="#vi-chevron-down"/></svg></div>
         </div>
       </div>
     </div>
 
   </div>
 
-  <!-- 页面加载进度条（覆盖在浏览器区域顶部，不占布局） -->
-  <div id="progress-wrap"><div id="page-progress"></div></div>
-
   <!-- 浏览器区域（原生网页视图的布局占位） -->
-  <div id="webviews"></div>
+  <div id="browser-workspace">
+    <div id="webviews">
+      <section id="new-tab-page" hidden>
+        <div id="site-shortcuts"></div>
+        <form id="shortcut-form" hidden>
+          <label for="shortcut-url" data-i18n="shortcutUrl">网站地址</label>
+          <input id="shortcut-url" type="text" placeholder="example.com" required>
+          <button class="mini" type="submit" data-i18n="save">保存</button>
+          <button class="mini" type="button" id="shortcut-cancel" data-i18n="cancel">取消</button>
+          <p id="shortcut-error" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+  </div>
 
   <!-- 嗅探结果面板（由顶部工具栏“面板”组打开） -->
   <div id="sniff-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sniff-modal-title">
@@ -308,7 +316,10 @@
   </div>
 
   <!-- 下载任务面板 -->
-  <div id="task-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+
+
+  <!-- 浏览历史面板 -->
+  <aside id="task-overlay" class="overlay toolbar-popup hidden" aria-labelledby="task-modal-title">
     <div class="settings-card panel-card">
       <div class="settings-head">
         <div class="modal-heading">
@@ -324,10 +335,9 @@
         <div class="empty-state"><span class="empty-state-icon"><svg width="26" height="26" aria-hidden="true"><use href="#vi-download"/></svg></span><strong data-i18n="taskEmpty">暂无下载任务</strong><p data-i18n="taskEmptyHint">使用「一键嗅探下载」或从嗅探结果中添加视频。</p></div>
       </div>
     </div>
-  </div>
+  </aside>
 
-  <!-- 浏览历史面板 -->
-  <div id="history-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+  <div id="history-overlay" class="overlay toolbar-popup hidden" role="dialog" aria-labelledby="history-modal-title">
     <div class="settings-card panel-card">
       <div class="settings-head">
         <div class="modal-heading">
@@ -405,7 +415,7 @@
   </div>
 
   <!-- 已下载内容面板 -->
-  <div id="library-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="library-modal-title">
+  <div id="library-overlay" class="overlay toolbar-popup hidden" role="dialog" aria-labelledby="library-modal-title">
     <div class="settings-card library-card">
       <div class="settings-head">
         <div class="modal-heading">
@@ -435,6 +445,7 @@
           <button id="btn-player-close" class="modal-close" data-i18n-title="close" title="关闭" aria-label="关闭"><svg width="16" height="16" aria-hidden="true"><use href="#vi-close"/></svg></button>
         </div>
       </div>
+      <p id="player-status" role="status" class="empty" hidden></p>
       <video id="player-video" class="player-video" controls autoplay playsinline></video>
     </div>
   </div>

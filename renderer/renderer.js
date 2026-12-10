@@ -14,7 +14,6 @@ window.addEventListener('unhandledrejection', (e) => {
 
 const webviewsEl = document.getElementById('webviews');
 const tabsEl = document.getElementById('tabs');
-const progressBar = document.getElementById('page-progress');
 const addressInput = document.getElementById('address');
 const composingFields = new WeakSet();
 let addressEdited = false;
@@ -46,7 +45,7 @@ const AD_MAX_SECONDS = 120; // 时长低于此值且存在更长视频 → 判�
 const DEFAULT_SETTINGS = {
   theme: 'light',
   lang: 'zh',
-  homepage: 'https://www.bing.com',
+  homepage: 'about:blank',
   skipAds: true,
   adThreshold: 120,
 };
@@ -55,6 +54,8 @@ let settings = { ...DEFAULT_SETTINGS };
 // ---------------- 多语言 ----------------
 const I18N = {
   zh: {
+    shortcutAdd: '添加网站', shortcutUrl: '网站地址', shortcutInvalid: '请输入有效的网站地址。', shortcutRemove: '移除快捷方式',
+    localVideoMissing: "找不到本地视频文件。", localVideoFailed: "无法播放此本地视频。",
     sniffEmptyHint: '播放网页上的视频后，检测到的链接会显示在这里。',
     taskEmptyHint: '使用「一键嗅探下载」或从嗅探结果中添加视频。',
     historyEmptyHint: '访问的网页会显示在这里。',
@@ -63,7 +64,7 @@ const I18N = {
     back: '后退', forward: '前进', reload: '刷新', addressPh: '输入网址或搜索内容',
     addressSubmit: '打开网址或搜索', sniffDownload: '一键嗅探下载', settings: '设置',
     sniffTitle: '嗅探结果', clear: '清空', sniffEmpty: '暂无嗅探结果',
-    taskTitle: '下载任务', taskEmpty: '暂无下载任务',
+    taskCompleted: '已完成', taskTitle: '下载任务', taskEmpty: '暂无下载任务',
     downloadIdle: '暂无进行中的下载', downloadSpeed: '速度', downloadSize: '大小', downloadTime: '剩余', downloadPhase: '状态',
     historyTitle: '浏览历史', historyClear: '清空历史', historyEmpty: '暂无浏览记录',
     taskClear: '清空', panelExpand: '展开面板', panelCollapse: '收起面板',
@@ -102,9 +103,11 @@ const I18N = {
     castWarnSuffix: '可能干扰设备发现，建议关闭后重试。',
     castRemoteStopped: '电视端已停止播放', castDisconnected: '投屏连接已断开', castFinished: '播放完成',
     castConnectFail: '连接失败：', castStartFail: '投屏失败：', castIpOk: '直连成功，已添加设备',
-    loading: '正在加载…', grpNav: '导航', grpAct: '操作', grpView: '显示', grpTool: '工具', grpDl: '下载', grpMedia: '媒体', grpContent: '内容', grpCast: '投屏', quit: '退出', castPick: '请先在「已下载内容」中选择要投屏的视频', grpPanel: '面板', bsInfo: '信息', appTag: '视频嗅探下载器', version: '版本', currentPage: '当前页面', bsInfoHint: '在左侧选择「已下载内容」「浏览历史」「设置」等，可管理你的视频与偏好。', tasks: '下载任务', sniff: '嗅探结果', fullscreen: '全屏', help: '帮助'
+    loading: '正在加载…', grpNav: '导航', grpAct: '操作', grpView: '显示', grpTool: '工具', grpDl: '下载', grpMedia: '媒体', grpContent: '内容', grpCast: '投屏', quit: '退出', castPick: '请先在「已下载内容」中选择要投屏的视频', grpPanel: '面板', bsInfo: '信息', appTag: '视频嗅探下载器', version: '版本', bsInfoHint: '在左侧选择「已下载内容」「浏览历史」「设置」等，可管理你的视频与偏好。', tasks: '下载任务', sniff: '嗅探结果', fullscreen: '全屏', help: '帮助'
   },
   en: {
+    shortcutAdd: 'Add site', shortcutUrl: 'Website address', shortcutInvalid: 'Enter a valid website address.', shortcutRemove: 'Remove shortcut',
+    localVideoMissing: "The local video file was not found.", localVideoFailed: "Could not play this local video.",
     sniffEmptyHint: 'Play a video on the current page to detect downloadable links.',
     taskEmptyHint: 'Use One-click Sniff & Download or add a video from the detection results.',
     historyEmptyHint: 'Pages you visit will appear here.',
@@ -113,7 +116,7 @@ const I18N = {
     back: 'Back', forward: 'Forward', reload: 'Reload', addressPh: 'Enter URL or search',
     addressSubmit: 'Open URL or search', sniffDownload: 'One-click Sniff & Download', settings: 'Settings',
     sniffTitle: 'Sniffed', clear: 'Clear', sniffEmpty: 'No media detected yet',
-    taskTitle: 'Downloads', taskEmpty: 'No downloads yet',
+    taskCompleted: 'Completed', taskTitle: 'Downloads', taskEmpty: 'No downloads yet',
     downloadIdle: 'No active downloads', downloadSpeed: 'Speed', downloadSize: 'Size', downloadTime: 'Time left', downloadPhase: 'Status',
     historyTitle: 'History', historyClear: 'Clear History', historyEmpty: 'No browsing history',
     taskClear: 'Clear', panelExpand: 'Expand panel', panelCollapse: 'Collapse panel',
@@ -152,7 +155,7 @@ const I18N = {
     castWarnSuffix: 'This may block discovery; consider turning it off.',
     castRemoteStopped: 'TV stopped playback', castDisconnected: 'Cast disconnected', castFinished: 'Playback finished',
     castConnectFail: 'Connect failed: ', castStartFail: 'Cast failed: ', castIpOk: 'Connected, device added',
-    loading: 'Loading…', grpNav: 'Navigation', grpAct: 'Actions', grpView: 'View', grpTool: 'Tools', grpDl: 'Download', grpMedia: 'Media', grpContent: 'Content', grpCast: 'Cast', quit: 'Quit', castPick: 'Pick a video from Downloads first', grpPanel: 'Panel', bsInfo: 'Info', appTag: 'Video sniffer & downloader', version: 'Version', currentPage: 'Current page', bsInfoHint: 'Choose Downloads, History or Settings on the left to manage your videos and preferences.', tasks: 'Downloads', sniff: 'Sniffed', fullscreen: 'Full Screen', help: 'Help'
+    loading: 'Loading…', grpNav: 'Navigation', grpAct: 'Actions', grpView: 'View', grpTool: 'Tools', grpDl: 'Download', grpMedia: 'Media', grpContent: 'Content', grpCast: 'Cast', quit: 'Quit', castPick: 'Pick a video from Downloads first', grpPanel: 'Panel', bsInfo: 'Info', appTag: 'Video sniffer & downloader', version: 'Version', bsInfoHint: 'Choose Downloads, History or Settings on the left to manage your videos and preferences.', tasks: 'Downloads', sniff: 'Sniffed', fullscreen: 'Full Screen', help: 'Help'
   }
 };
 
@@ -196,10 +199,11 @@ function applySettings() {
   document.documentElement.lang = settings.lang === 'zh' ? 'zh-CN' : 'en';
   setThemeEl.value = settings.theme;
   setLangEl.value = settings.lang;
-  setHomepageEl.value = settings.homepage;
+  setHomepageEl.value = settings.homepage === 'about:blank' ? '' : settings.homepage;
   setSkipEl.checked = !!settings.skipAds;
   setThresholdEl.value = settings.adThreshold;
   applyI18n();
+  renderShortcuts();
   refreshDownloadStatus();
 }
 
@@ -220,6 +224,7 @@ function updateBrowserLayout() {
   const covered = !!document.querySelector('.overlay:not(.hidden), .backstage.open, .backstage.closing');
   window.api.browserLayout({
     covered,
+    blank: activeTab?.url === 'about:blank',
     bounds: {
       x: Math.round(rect.left), y: Math.round(rect.top), width: Math.round(rect.width),
       height: Math.max(0, Math.round(Math.min(rect.bottom, castTop) - rect.top))
@@ -227,9 +232,139 @@ function updateBrowserLayout() {
   });
 }
 
-window.api.onBrowserBackdrop((image) => {
-  webviewsEl.style.backgroundImage = image ? `url("${image}")` : '';
+let backdropRequest = 0;
+window.api.onBrowserBackdrop(async (image, id) => {
+  const request = ++backdropRequest;
+  if (!image) {
+    webviewsEl.style.backgroundImage = '';
+    return;
+  }
+  const preview = new Image();
+  preview.src = image;
+  try {
+    await preview.decode();
+    if (request !== backdropRequest) return;
+    webviewsEl.style.backgroundImage = `url("${image}")`;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  } finally {
+    window.api.browserBackdropReady(id);
+  }
 });
+
+const newTabPage = document.getElementById('new-tab-page');
+const shortcutList = document.getElementById('site-shortcuts');
+const shortcutForm = document.getElementById('shortcut-form');
+const shortcutInput = document.getElementById('shortcut-url');
+const shortcutError = document.getElementById('shortcut-error');
+
+function refreshNewTab() {
+  newTabPage.hidden = activeTab?.url !== 'about:blank';
+  updateBrowserLayout();
+}
+
+function renderShortcuts() {
+  shortcutList.replaceChildren();
+  for (const site of settings.shortcuts || []) {
+    const tile = document.createElement('div');
+    tile.className = 'site-tile';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.title = site.title;
+    const icon = document.createElement('span');
+    icon.className = 'site-tile-icon';
+    const initial = site.title.slice(0, 1).toUpperCase();
+    icon.textContent = initial;
+    if (site.icon) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('load', () => icon.replaceChildren(img));
+      img.src = site.icon;
+    }
+    const name = document.createElement('span');
+    name.className = 'site-tile-title';
+    name.textContent = site.title;
+    const domain = document.createElement('span');
+    domain.className = 'site-tile-domain';
+    domain.textContent = new URL(site.url).hostname;
+    open.append(icon, name, domain);
+    if (site.description) {
+      const description = document.createElement('span');
+      description.className = 'site-tile-description';
+      description.textContent = site.description;
+      open.append(description);
+    }
+    open.addEventListener('click', () => navigate(site.url));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'site-tile-remove';
+    remove.title = t('shortcutRemove');
+    remove.setAttribute('aria-label', remove.title);
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      settings.shortcuts = settings.shortcuts.filter((item) => item.url !== site.url);
+      persist();
+      renderShortcuts();
+    });
+    tile.append(open, remove);
+    shortcutList.append(tile);
+  }
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'site-add';
+  add.innerHTML = '<span aria-hidden="true">＋</span>';
+  add.append(document.createTextNode(t('shortcutAdd')));
+  add.addEventListener('click', () => {
+    shortcutForm.hidden = false;
+    shortcutError.textContent = '';
+    shortcutInput.focus();
+  });
+  shortcutList.append(add);
+}
+
+document.getElementById('shortcut-cancel').addEventListener('click', () => {
+  shortcutForm.hidden = true;
+  shortcutForm.reset();
+});
+
+shortcutForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  let url;
+  try {
+    const raw = shortcutInput.value.trim();
+    url = new URL(raw.includes('://') ? raw : 'https://' + raw);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error();
+  } catch {
+    shortcutError.textContent = t('shortcutInvalid');
+    return;
+  }
+  const site = { url: url.href, title: url.hostname, icon: '' };
+  if ((settings.shortcuts || []).some((item) => item.url === site.url)) return;
+  settings.shortcuts = [...(settings.shortcuts || []), site];
+  shortcutForm.hidden = true;
+  shortcutForm.reset();
+  persist();
+  renderShortcuts();
+  await enrichShortcut(site);
+});
+
+async function enrichShortcut(site) {
+  const meta = await window.api.getShortcutMetadata(site.url).catch(() => null);
+  if (!settings.shortcuts?.includes(site)) return;
+  if (!meta) return;
+  const parsed = document.createElement('template');
+  parsed.innerHTML = meta.html;
+  site.title = parsed.content.querySelector('title')?.textContent.trim() || site.title;
+  const description = parsed.content.querySelector('meta[name="description" i], meta[property="og:description" i]');
+  site.description = description?.getAttribute('content')?.replace(/\s+/g, ' ').trim() || '';
+  const icon = parsed.content.querySelector('link[rel~="icon" i], link[rel="apple-touch-icon" i]');
+  try {
+    const iconUrl = new URL(icon?.getAttribute('href') || '/favicon.ico', meta.url);
+    if (['http:', 'https:'].includes(iconUrl.protocol)) site.icon = iconUrl.href;
+  } catch {}
+  persist();
+  renderShortcuts();
+}
 new ResizeObserver(updateBrowserLayout).observe(webviewsEl);
 window.addEventListener('resize', updateBrowserLayout);
 const overlayObserver = new MutationObserver(updateBrowserLayout);
@@ -247,39 +382,16 @@ function normalizeUrl(raw) {
   return url;
 }
 
-// ---- 加载进度条（webview 不提供细粒度进度，用平滑模拟递增） ----
-function renderProgress() {
-  if (activeTab && activeTab.loading) {
-    progressBar.style.opacity = '1';
-    progressBar.style.width = activeTab.progress + '%';
-  } else {
-    progressBar.style.opacity = '0';
-  }
-}
-
 function startProgress(tab) {
   tab.loading = true;
-  tab.progress = 8;
-  if (tab.timer) clearInterval(tab.timer);
-  tab.timer = setInterval(() => {
-    // 渐进逼近 90%，等待真实加载完成
-    tab.progress = Math.min(90, tab.progress + Math.max(0.5, (90 - tab.progress) * 0.06));
-    if (tab === activeTab) renderProgress();
-  }, 200);
   tab.tabEl.classList.add('loading');
-  if (tab === activeTab) renderProgress();
+  tab.tabEl.setAttribute('aria-busy', 'true');
 }
 
 function finishProgress(tab) {
-  if (tab.timer) { clearInterval(tab.timer); tab.timer = null; }
+  tab.loading = false;
   tab.tabEl.classList.remove('loading');
-  if (!tab.loading) return;
-  tab.progress = 100;
-  if (tab === activeTab) renderProgress();
-  setTimeout(() => {
-    tab.loading = false;
-    if (tab === activeTab) renderProgress();
-  }, 300);
+  tab.tabEl.removeAttribute('aria-busy');
 }
 
 window.api.onBrowserTabEvent((event) => {
@@ -290,7 +402,13 @@ window.api.onBrowserTabEvent((event) => {
   else if (event.name === 'navigating') cancelOneClick(tab);
   else if (event.name === 'navigated' || event.name === 'navigated-in-page') {
     tab.url = event.url;
-    if (tab === activeTab && !addressEdited) addressInput.value = event.url;
+    tab.canGoBack = event.canGoBack;
+    tab.canGoForward = event.canGoForward;
+    if (tab === activeTab) {
+      refreshNavigationControls();
+      refreshNewTab();
+    }
+    if (tab === activeTab && !addressEdited) addressInput.value = event.url === 'about:blank' ? '' : event.url;
     if (event.name === 'navigated') recordHistory(tab.url, tab.title);
   } else if (event.name === 'title') {
     tab.title = (event.title || '').trim();
@@ -301,7 +419,7 @@ window.api.onBrowserTabEvent((event) => {
 });
 
 function createTab(url, activate = true) {
-  const target = normalizeUrl(url || settings.homepage);
+  const target = normalizeUrl(url || DEFAULT_SETTINGS.homepage);
   const tabEl = document.createElement('div');
   tabEl.className = 'tab';
   const titleEl = document.createElement('span');
@@ -313,7 +431,7 @@ function createTab(url, activate = true) {
   closeEl.innerHTML = '<svg width="14" height="14" aria-hidden="true"><use href="#vi-close"/></svg>';
   tabEl.append(titleEl, closeEl);
 
-  const tab = { id: ++tabSeq, tabEl, titleEl, title: '', url: target, loading: false, progress: 0, timer: null, sniffPage: null, oneClick: null };
+  const tab = { id: ++tabSeq, tabEl, titleEl, title: '', url: target, canGoBack: false, canGoForward: false, loading: false, sniffPage: null, oneClick: null };
   tabEl.addEventListener('click', () => activateTab(tab));
   tabEl.addEventListener('auxclick', (e) => { if (e.button === 1) closeTab(tab); }); // 鼠标中键关闭
   closeEl.addEventListener('click', (e) => { e.stopPropagation(); closeTab(tab); });
@@ -329,16 +447,17 @@ function activateTab(tab) {
   const changed = activeTab !== tab;
   if (activeTab && changed) cancelOneClick(activeTab);
   activeTab = tab;
+  refreshNavigationControls();
+  refreshNewTab();
   window.api.browserSelect(tab.id);
   window.api.selectSnifferTab(tab.sniffPage?.webContentsId ?? null);
   for (const tb of tabList) tb.tabEl.classList.toggle('active', tb === tab);
   if (changed) {
     addressEdited = false;
-    addressInput.value = tab.url || '';
+    addressInput.value = tab.url === 'about:blank' ? '' : tab.url || '';
   }
   tab.tabEl.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
   refreshSniffer();
-  renderProgress();
 }
 
 function closeTab(tab) {
@@ -346,14 +465,13 @@ function closeTab(tab) {
   if (idx < 0) return;
   tabList.splice(idx, 1);
   cancelOneClick(tab);
-  if (tab.timer) clearInterval(tab.timer);
   window.api.browserClose(tab.id);
   tab.tabEl.remove();
-  if (!tabList.length) { createTab(settings.homepage); return; }
+  if (!tabList.length) { createTab(); return; }
   if (activeTab === tab) activateTab(tabList[Math.min(idx, tabList.length - 1)]);
 }
 
-document.getElementById('btn-new-tab').addEventListener('click', () => createTab(settings.homepage));
+document.getElementById('btn-new-tab').addEventListener('click', () => createTab());
 
 // ---------------- 导航 ----------------
 
@@ -362,7 +480,10 @@ function navigate(raw) {
   if (!url) return;
   url = normalizeUrl(url);
   addressEdited = false;
-  if (activeTab) window.api.browserAction(activeTab.id, 'load', url);
+  if (activeTab) {
+    startProgress(activeTab);
+    window.api.browserAction(activeTab.id, 'load', url);
+  }
   else createTab(url);
 }
 
@@ -402,7 +523,8 @@ function renderHistory(target) {
     const row = document.createElement('div');
     row.className = 'history-item';
 
-    const titleWrap = document.createElement('span');
+    const titleWrap = document.createElement('button');
+    titleWrap.type = 'button';
     titleWrap.className = 'history-title';
     const tt = document.createElement('span');
     tt.className = 't';
@@ -426,7 +548,7 @@ function renderHistory(target) {
       renderHistory();
     });
 
-    row.addEventListener('click', () => { navigate(h.url); closeBackstage(); });
+    row.addEventListener('click', () => { closePanel(historyOverlay); closeBackstage(); navigate(h.url); });
     row.title = h.url;
     row.append(titleWrap, timeEl, delBtn);
     el.appendChild(row);
@@ -606,16 +728,23 @@ const historyOverlay = document.getElementById('history-overlay');
 
 function openPanel(which) {
   if (which === 'sniff') sniffOverlay.classList.remove('hidden');
-  else if (which === 'task') taskOverlay.classList.remove('hidden');
+  else if (which === 'task') {
+    taskOverlay.classList.remove('hidden');
+    updateBrowserLayout();
+  }
   else if (which === 'history') { historyTarget = historyList; renderHistory(); historyOverlay.classList.remove('hidden'); }
 }
 function closePanel(el) { el.classList.add('hidden'); }
 
-sniffOverlay.addEventListener('click', (e) => { if (e.target === sniffOverlay) closePanel(sniffOverlay); });
-taskOverlay.addEventListener('click', (e) => { if (e.target === taskOverlay) closePanel(taskOverlay); });
-historyOverlay.addEventListener('click', (e) => { if (e.target === historyOverlay) closePanel(historyOverlay); });
 document.getElementById('btn-sniff-close').addEventListener('click', () => closePanel(sniffOverlay));
-document.getElementById('btn-task-close').addEventListener('click', () => closePanel(taskOverlay));
+sniffOverlay.addEventListener('click', (e) => { if (e.target === sniffOverlay) closePanel(sniffOverlay); });
+taskOverlay.addEventListener('click', (event) => {
+  if (event.target === taskOverlay) closePanel(taskOverlay);
+});
+document.getElementById('btn-task-close').addEventListener('click', () => {
+  closePanel(taskOverlay);
+  updateBrowserLayout();
+});
 document.getElementById('btn-history-close').addEventListener('click', () => closePanel(historyOverlay));
 
 // ---------------- 下载任务：清空 ----------------
@@ -726,32 +855,42 @@ const PHASE_LABELS = {
   converting: 'phaseConverting'
 };
 const downloadStatus = document.getElementById('download-status');
-const downloadStatusIdle = downloadStatus.querySelector('.download-status-idle');
-const downloadStatusMetrics = document.getElementById('download-status-metrics');
-const downloadSpeed = document.getElementById('download-speed');
-const downloadSize = document.getElementById('download-size');
-const downloadTime = document.getElementById('download-time');
-const downloadTimeLabel = document.getElementById('download-time-label');
+function toggleToolbarPopup(panel, open) {
+  const wasHidden = panel.classList.contains('hidden');
+  document.querySelectorAll('.toolbar-popup').forEach((popup) => closePanel(popup));
+  if (wasHidden) open();
+}
 
-downloadStatus.addEventListener('click', () => openPanel('task'));
+downloadStatus.addEventListener('click', () => toggleToolbarPopup(taskOverlay, () => openPanel('task')));
+document.getElementById('toolbar-history').addEventListener('click', () => toggleToolbarPopup(historyOverlay, () => openPanel('history')));
+document.getElementById('toolbar-library').addEventListener('click', () => toggleToolbarPopup(libraryOverlay, openLibrary));
+
+document.addEventListener('click', (event) => {
+  if (event.target.closest('.ribbon-shortcuts, .toolbar-popup .settings-card')) return;
+  document.querySelectorAll('.toolbar-popup:not(.hidden)').forEach(closePanel);
+}, true);
 
 function refreshDownloadStatus() {
-  let active;
-  let count = 0;
-  for (const task of tasks.values()) {
-    if (!task.finished) {
-      active = task;
-      count++;
+  const active = [...tasks.values()].filter((task) => !task.finished);
+  let known = 0;
+  let completion = 0;
+  for (const { progress } of active) {
+    if (progress.phase === 'merging' || progress.phase === 'converting') {
+      known++;
+      completion += 1;
+    } else if (progress.total > 0) {
+      known++;
+      completion += Math.min(1, (progress.isFile ? progress.bytes : progress.done) / progress.total);
     }
   }
-  downloadStatusIdle.hidden = !!active;
-  downloadStatusMetrics.hidden = !active;
-  if (!active) {
-    downloadStatus.title = t('taskTitle');
-    return;
-  }
+  downloadStatus.classList.toggle('working', active.length > 0);
+  downloadStatus.classList.toggle('indeterminate', active.length > 0 && known === 0);
+  downloadStatus.style.setProperty('--download-completion', known ? completion / known : 0);
+  downloadStatus.title = active.length ? `${t('taskTitle')} (${active.length})` : t('taskTitle');
+}
 
-  const { phase, bytes = 0, done = 0, total = 0, speed = 0, isFile } = active.progress;
+function downloadMetrics(progress) {
+  const { phase, bytes = 0, done = 0, total = 0, speed = 0, isFile } = progress;
   const downloading = phase === 'downloading';
   const estimatedTotal = isFile ? total : (done > 0 && total > 0 ? bytes * total / done : 0);
   const size = bytes || estimatedTotal ? fmtBytes(bytes) : '—';
@@ -759,14 +898,7 @@ function refreshDownloadStatus() {
   const eta = downloading && speed > 0 && estimatedTotal > 0
     ? fmtDur(Math.max(0, Math.ceil((estimatedTotal - bytes) / speed))) || '0:00'
     : '—';
-  const phaseText = (t(PHASE_LABELS[phase] || phase)).replace(/\.{3}$/, '');
-
-  downloadSpeed.textContent = downloading && speed > 0 ? fmtBytes(speed) + '/s' : '—';
-  downloadSize.textContent = size + totalSize;
-  downloadTimeLabel.textContent = t(downloading ? 'downloadTime' : 'downloadPhase');
-  downloadTime.textContent = downloading ? eta : phaseText;
-  downloadStatus.title = `${t('taskTitle')} (${count}) · ${active.nameEl.textContent}\n` +
-    `${t('downloadSpeed')}: ${downloadSpeed.textContent} · ${t('downloadSize')}: ${downloadSize.textContent} · ${downloadTimeLabel.textContent}: ${downloadTime.textContent}`;
+  return { downloading, speedText: downloading && speed > 0 ? fmtBytes(speed) + '/s' : '—', sizeText: size + totalSize, eta };
 }
 
 function fmtBytes(n) {
@@ -822,7 +954,10 @@ async function startDownload(tab, item) {
   cancelBtn.textContent = t('cancel');
   cancelBtn.addEventListener('click', () => window.api.cancelDownload(result.id));
 
-  top.append(nameEl, statusEl, cancelBtn);
+  const icon = document.createElement('span');
+  icon.className = 'task-icon';
+  icon.innerHTML = '<svg width="16" height="16" aria-hidden="true"><use href="#vi-download"/></svg>';
+  top.append(icon, nameEl, cancelBtn);
 
   const track = document.createElement('div');
   track.className = 'progress-track';
@@ -830,10 +965,12 @@ async function startDownload(tab, item) {
   barEl.className = 'progress-bar';
   track.appendChild(barEl);
 
-  el.append(top, track);
+  el.append(top, statusEl, track);
   taskList.prepend(el);
   tasks.set(result.id, { el, nameEl, statusEl, barEl, cancelBtn, progress: { phase: 'parsing' } });
   refreshDownloadStatus();
+  document.querySelectorAll('.toolbar-popup:not(#task-overlay)').forEach(closePanel);
+  openPanel('task');
 }
 
 window.api.onProgress((p) => {
@@ -842,19 +979,16 @@ window.api.onProgress((p) => {
   tt.progress = p;
   refreshDownloadStatus();
   if (p.phase === 'downloading') {
-    const speed = p.speed ? ` · ${fmtBytes(p.speed)}/s` : '';
-    if (p.isFile) {
-      const pct = p.total ? Math.floor((p.bytes / p.total) * 100) : 0;
-      tt.barEl.style.width = (p.total ? pct : 30) + '%';
-      tt.statusEl.textContent = `${t('phaseDownloading')} ${fmtBytes(p.bytes)}${p.total ? ' / ' + fmtBytes(p.total) + ` (${pct}%)` : ''}${speed}`;
-    } else {
-      const pct = p.total ? Math.floor((p.done / p.total) * 100) : 0;
-      tt.barEl.style.width = pct + '%';
-      tt.statusEl.textContent = `${t('phaseDownloading')} ${p.done}/${p.total} (${pct}%) · ${fmtBytes(p.bytes)}${speed}`;
-    }
+    const { speedText, sizeText, eta } = downloadMetrics(p);
+    const completed = p.isFile ? p.bytes : p.done;
+    const pct = p.total > 0 ? Math.min(100, 100 * completed / p.total) : 0;
+    tt.barEl.style.setProperty('--task-progress', pct / 100);
+    const details = [speedText, sizeText, eta === '—' ? '' : t('downloadTime') + ' ' + eta];
+    tt.statusEl.textContent = details.filter((text) => text && text !== '—').join(' · ') || t('phaseDownloading');
+    tt.statusEl.title = tt.statusEl.textContent;
   } else {
     tt.statusEl.textContent = t(PHASE_LABELS[p.phase] || p.phase);
-    if (p.phase === 'merging' || p.phase === 'converting') tt.barEl.style.width = '100%';
+    if (p.phase === 'merging' || p.phase === 'converting') tt.barEl.style.setProperty('--task-progress', '1');
   }
 });
 
@@ -863,12 +997,23 @@ window.api.onDone((d) => {
   if (!tt) return;
   tt.finished = true;
   refreshDownloadStatus();
-  tt.barEl.style.width = '100%';
-  tt.statusEl.textContent = 'OK';
+  tt.barEl.style.setProperty('--task-progress', '1');
+  tt.statusEl.textContent = t('taskCompleted');
   tt.statusEl.className = 'task-status ok';
-  tt.nameEl.textContent = d.savePath.split(/[\\/]/).pop();
-  tt.nameEl.title = d.savePath;
-  tt.cancelBtn.remove();
+  const playButton = document.createElement('button');
+  playButton.type = 'button';
+  playButton.className = 'task-name task-play';
+  playButton.textContent = d.savePath.split(/[\\/]/).pop();
+  playButton.title = t('play') + ' · ' + playButton.textContent;
+  playButton.addEventListener('click', () => playLocal({ path: d.savePath, name: playButton.textContent }));
+  tt.nameEl.replaceWith(playButton);
+  tt.nameEl = playButton;
+  const folder = document.createElement('button');
+  folder.type = 'button';
+  folder.className = 'mini task-folder';
+  setActionIcon(folder, 'folder', 'openFolder');
+  folder.addEventListener('click', () => window.api.openFolder(d.savePath));
+  tt.cancelBtn.replaceWith(folder);
 });
 
 window.api.onError((d) => {
@@ -1005,6 +1150,14 @@ function clearLibrary() {
     });
 }
 
+function setActionIcon(button, icon, label) {
+  button.classList.add('file-action-icon');
+  button.dataset.i18nTitle = label;
+  button.title = t(label);
+  button.setAttribute('aria-label', t(label));
+  button.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#vi-${icon}"/></svg>`;
+}
+
 function renderLibraryFrom(items, target) {
   const el = target || libraryTarget;
   el.innerHTML = '';
@@ -1029,7 +1182,7 @@ function renderLibraryFrom(items, target) {
     actions.className = 'lib-actions';
     const playBtn = document.createElement('button');
     playBtn.className = 'mini primary';
-    playBtn.textContent = t('play');
+    setActionIcon(playBtn, 'play', 'play');
     playBtn.addEventListener('click', () => playLocal(it));
     const castBtn = document.createElement('button');
     castBtn.className = 'mini cast-btn';
@@ -1037,7 +1190,7 @@ function renderLibraryFrom(items, target) {
     castBtn.addEventListener('click', () => openCastPanel(it));
     const folderBtn = document.createElement('button');
     folderBtn.className = 'mini';
-    folderBtn.textContent = t('openFolder');
+    setActionIcon(folderBtn, 'folder', 'openFolder');
     folderBtn.addEventListener('click', () => window.api.openFolder(it.path));
     const delBtn = document.createElement('button');
     delBtn.className = 'mini danger';
@@ -1081,14 +1234,33 @@ document.getElementById('btn-del-cancel').addEventListener('click', closeDeleteC
 document.getElementById('btn-del-close').addEventListener('click', closeDeleteConfirm);
 delOverlay.addEventListener('click', (e) => { if (e.target === delOverlay) closeDeleteConfirm(); });
 
-function playLocal(it) {
+const playerStatus = document.getElementById('player-status');
+let playerRequest = 0;
+
+async function playLocal(it) {
+  closePlayer();
+  const request = playerRequest;
   playerName.textContent = it.name;
-  playerVideo.src = it.fileUrl || ('file:///' + it.path.replace(/\\/g, '/'));
-  playerVideo.play().catch(() => {});
+  playerStatus.textContent = t('loading');
+  playerStatus.hidden = false;
   playerOverlay.classList.remove('hidden');
+  try {
+    const source = await window.api.getLocalVideo(it.path);
+    if (request !== playerRequest) return;
+    if (!source) {
+      playerStatus.textContent = t('localVideoMissing');
+      return;
+    }
+    playerVideo.src = source;
+    await playerVideo.play();
+    if (request === playerRequest) playerStatus.hidden = true;
+  } catch {
+    if (request === playerRequest) playerStatus.textContent = t('localVideoFailed');
+  }
 }
 
 function closePlayer() {
+  playerRequest++;
   playerOverlay.classList.add('hidden');
   try { playerVideo.pause(); } catch (e) { /* ignore */ }
   playerVideo.removeAttribute('src');
@@ -1353,6 +1525,8 @@ const bsContent = document.getElementById('bs-content');
 let appVersion = '';
 window.api.getVersion().then((v) => { appVersion = v || ''; });
 
+const browserChrome = document.getElementById('browser-chrome');
+const ribbonDownloadGroup = document.querySelector('.download-group');
 let activeRibbon = document.querySelector('.ribbon-panel.active');
 
 function highlightRibbon(panel) {
@@ -1367,6 +1541,7 @@ function selectRibbon(name) {
   highlightRibbon(target);
   if (target === activeRibbon) return;
 
+  target.moveBefore(browserChrome, name === 'home' ? ribbonDownloadGroup : null);
   activeRibbon?.classList.remove('active');
   target.classList.add('active');
   activeRibbon = target;
@@ -1467,13 +1642,11 @@ function renderBackstageContent(view) {
   bsContent.innerHTML = '';
   bsContent.parentElement.scrollTop = 0;
   if (view === 'info') {
-    const page = activeTab?.title || activeTab?.url || '—';
     bsContent.innerHTML =
       '<div class="bs-info">' +
       '<header class="bs-page-header bs-logo"><img class="bs-logo-icon" src="app.png" alt="VideoSaver" onerror="this.style.display=\'none\'" /><span>VideoSaver</span></header>' +
       '<div class="bs-sub">' + t('appTag') + '</div>' +
       '<div class="bs-row"><span class="bs-k">' + t('version') + '</span><span class="bs-v">' + (appVersion || '—') + '</span></div>' +
-      '<div class="bs-row"><span class="bs-k">' + t('currentPage') + '</span><span class="bs-v">' + escapeHtml(page) + '</span></div>' +
       '<div class="bs-row"><span class="bs-k">' + t('email') + '</span><span class="bs-v">' + APP_EMAIL + '</span></div>' +
       '<div class="bs-hint">' + t('bsInfoHint') + '</div>' +
       '</div>';
@@ -1504,8 +1677,6 @@ function openBackstage() {
 
 async function closeBackstage() {
   if (!backstageEl.classList.contains('open')) return;
-  moveSettingsHome();
-  returnSettingsCard();
   backstageEl.classList.replace('open', 'closing');
   highlightRibbon(activeRibbon);
 
@@ -1515,6 +1686,7 @@ async function closeBackstage() {
   const finished = !slide || await slide.finished.then(() => true, () => false);
   if (finished && backstageEl.classList.contains('closing')) {
     backstageEl.classList.remove('closing');
+    returnSettingsCard();
     bsContent.innerHTML = '';
   }
 }
@@ -1580,12 +1752,26 @@ document.getElementById('qat-back').addEventListener('click', navBack);
 document.getElementById('qat-forward').addEventListener('click', navForward);
 document.getElementById('qat-reload').addEventListener('click', navReload);
 document.getElementById('qat-save').addEventListener('click', openLibrary);
+document.getElementById('toolbar-reload').addEventListener('click', navReload);
+document.getElementById('toolbar-settings').addEventListener('click', () => {
+  openBackstage();
+  selectBackstageItem('settings');
+});
 const ribbonHelp = document.querySelector('.ribbon-help');
 if (ribbonHelp) ribbonHelp.addEventListener('click', () => { openBackstage(); selectBackstageItem('info'); });
 
 // 导航辅助函数（供 QAT 使用）
-function navBack() { if (activeTab) window.api.browserAction(activeTab.id, 'back'); }
-function navForward() { if (activeTab) window.api.browserAction(activeTab.id, 'forward'); }
+function refreshNavigationControls() {
+  for (const button of document.querySelectorAll('#btn-back, #qat-back')) {
+    button.disabled = !activeTab?.canGoBack;
+  }
+  for (const button of document.querySelectorAll('#btn-forward, #qat-forward')) {
+    button.disabled = !activeTab?.canGoForward;
+  }
+}
+
+function navBack() { if (activeTab?.canGoBack) window.api.browserAction(activeTab.id, 'back'); }
+function navForward() { if (activeTab?.canGoForward) window.api.browserAction(activeTab.id, 'forward'); }
 function navReload() { if (activeTab) window.api.browserAction(activeTab.id, 'reload'); }
 
 // 全屏切换（DOM Fullscreen API）
@@ -1613,6 +1799,9 @@ try {
 window.api.getSettings().then((s) => {
   settings = { ...settings, ...s };
   applySettings();
+  for (const site of settings.shortcuts || []) {
+    if (site.description === undefined) void enrichShortcut(site);
+  }
   // 创建首个标签页并加载设置的首页
   createTab(settings.homepage, true);
 }).catch((err) => {

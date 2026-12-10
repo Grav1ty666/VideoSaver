@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen, webContents } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, session, shell, powerSaveBlocker, Menu, clipboard, screen, webContents, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -71,7 +71,8 @@ function clearDownloaded() {
 const DEFAULT_SETTINGS = {
   theme: 'light',          // light | dark
   lang: 'zh',              // zh | en
-  homepage: 'https://www.bing.com',
+  homepage: 'about:blank',
+  blankHomepageDefaultMigrated: true,
   skipAds: true,
   adThreshold: 120,        // 秒，短于此的视频按广告处理
 };
@@ -82,21 +83,17 @@ function loadSettings() {
   try {
     const s = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
     appSettings = { ...DEFAULT_SETTINGS, ...s };
+    if (!s.blankHomepageDefaultMigrated) {
+      if (['https://www.bing.com', 'https://www.bing.com/'].includes(s.homepage)) {
+        appSettings.homepage = DEFAULT_SETTINGS.homepage;
+      }
+      appSettings.blankHomepageDefaultMigrated = true;
+      saveSettings();
+    }
   } catch (e) { /* ignore */ }
 }
 function saveSettings() {
   try { fs.writeFileSync(settingsFile(), JSON.stringify(appSettings)); } catch (e) { /* ignore */ }
-}
-
-// 把用户输入的首页/地址规范化为可加载的 URL（缺协议补 https，纯词当搜索）
-function normalizeHomepage(raw) {
-  let url = (raw || '').trim();
-  if (!url) return 'https://www.bing.com';
-  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
-    if (/^[\w.-]+\.[a-zA-Z]{2,}(\/|$|\?)/.test(url)) url = 'https://' + url;
-    else url = 'https://www.bing.com/search?q=' + encodeURIComponent(url);
-  }
-  return url;
 }
 
 function classifyUrl(url, contentType = '') {
@@ -371,6 +368,8 @@ let activeBrowserTab = null;
 let browserLayout = null;
 let browserFullscreen = false;
 let currentBrowserView = null;
+let pendingBackdrop;
+let backdropSequence = 0;
 
 function syncBrowserView() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -388,7 +387,8 @@ function syncBrowserView() {
     height: Math.max(0, Math.min(height, content.height - y))
   };
   view.setBounds(bounds);
-  view.setVisible((browserFullscreen || !browserLayout?.covered) && bounds.width > 0 && bounds.height > 0);
+  view.setVisible((browserFullscreen || (!browserLayout?.blank &&
+    (!browserLayout?.covered || pendingBackdrop?.view === view))) && bounds.width > 0 && bounds.height > 0);
 }
 
 function attachBrowserTab(id, url, host) {
@@ -415,9 +415,13 @@ function attachBrowserTab(id, url, host) {
   contents.on('did-start-navigation', (details) => {
     if (details.isMainFrame) send('navigating');
   });
-  contents.on('did-navigate', (_event, url) => send('navigated', { url }));
+  const sendNavigation = (name, url) => {
+    const history = contents.navigationHistory;
+    send(name, { url, canGoBack: history.canGoBack(), canGoForward: history.canGoForward() });
+  };
+  contents.on('did-navigate', (_event, url) => sendNavigation('navigated', url));
   contents.on('did-navigate-in-page', (_event, url, main) => {
-    if (main) send('navigated-in-page', { url });
+    if (main) sendNavigation('navigated-in-page', url);
   });
   contents.on('page-title-updated', (_event, title) => send('title', { title }));
   contents.on('enter-html-full-screen', () => {
@@ -456,7 +460,7 @@ function attachBrowserTab(id, url, host) {
     items.push({ label: '前进', enabled: !!contents.navigationHistory.canGoForward(), click: () => { try { contents.navigationHistory.goForward(); } catch (e) {} } });
     items.push({ label: '重新加载', click: () => { try { contents.reload(); } catch (e) {} } });
     items.push({ type: 'separator' });
-    items.push({ label: '新建标签页', click: () => openNewTab(normalizeHomepage(appSettings.homepage), true) });
+    items.push({ label: '新建标签页', click: () => openNewTab('about:blank', true) });
     try {
       Menu.buildFromTemplate(items).popup({ window: mainWindow });
     } catch (e) { /* ignore */ }
@@ -489,20 +493,35 @@ ipcMain.on('browser-close', (event, id) => {
   mainWindow.contentView.removeChildView(view);
   view.webContents.close();
 });
+function finishBackdrop(id) {
+  if (pendingBackdrop?.id !== id) return;
+  clearTimeout(pendingBackdrop.timer);
+  pendingBackdrop = null;
+  syncBrowserView();
+}
+
+ipcMain.on('browser-backdrop-ready', (event, id) => {
+  if (event.sender === mainWindow?.webContents) finishBackdrop(id);
+});
+
 ipcMain.on('browser-layout', (event, layout) => {
   if (event.sender !== mainWindow?.webContents) return;
+  const wasCovered = browserLayout?.covered;
+  browserLayout = layout;
   const view = currentBrowserView;
-  if (layout.covered && !browserLayout?.covered && view?.getVisible()) {
+  if (layout.covered && !wasCovered && view?.getVisible()) {
     const host = event.sender;
+    const id = ++backdropSequence;
+    pendingBackdrop = { id, view, timer: setTimeout(() => finishBackdrop(id), 350) };
     view.webContents.capturePage().then((image) => {
-      if (!image.isEmpty() && browserLayout?.covered && currentBrowserView === view && !host.isDestroyed()) {
-        host.send('browser-backdrop', 'data:image/jpeg;base64,' + image.toJPEG(65).toString('base64'));
-      }
-    }).catch(() => {});
-  } else if (!layout.covered && browserLayout?.covered) {
+      if (pendingBackdrop?.id !== id || currentBrowserView !== view || host.isDestroyed()) return;
+      if (image.isEmpty()) return finishBackdrop(id);
+      host.send('browser-backdrop', 'data:image/jpeg;base64,' + image.toJPEG(80).toString('base64'), id);
+    }).catch(() => finishBackdrop(id));
+  } else if (!layout.covered && wasCovered) {
+    if (pendingBackdrop) finishBackdrop(pendingBackdrop.id);
     event.sender.send('browser-backdrop', '');
   }
-  browserLayout = layout;
   syncBrowserView();
 });
 ipcMain.on('browser-action', (event, id, action, url) => {
@@ -513,6 +532,29 @@ ipcMain.on('browser-action', (event, id, action, url) => {
   else if (action === 'back' && contents.navigationHistory.canGoBack()) contents.navigationHistory.goBack();
   else if (action === 'forward' && contents.navigationHistory.canGoForward()) contents.navigationHistory.goForward();
   else if (action === 'reload') contents.reload();
+});
+
+ipcMain.handle('shortcut-metadata', async (event, url) => {
+  if (event.sender !== mainWindow?.webContents || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return null;
+  try {
+    const response = await net.fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(4500) });
+    if (!response.ok || !response.headers.get('content-type')?.includes('html') || !response.body) return null;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let html = '';
+    try {
+      while (html.length < 131072 && !/<\/head\s*>/i.test(html)) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        html += decoder.decode(value, { stream: true });
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    return { url: response.url, html: html.slice(0, 131072) };
+  } catch {
+    return null;
+  }
 });
 
 ipcMain.on('app-quit', () => {
@@ -649,6 +691,18 @@ ipcMain.handle('cache-clear', async () => clearCache());
 
 // ---------------- 已下载内容 IPC ----------------
 ipcMain.handle('downloaded-get', () => downloaded);
+ipcMain.handle('downloaded-local-video', async (event, filePath) => {
+  if (event.sender !== mainWindow?.webContents || typeof filePath !== 'string' ||
+      !path.isAbsolute(filePath) || !downloaded.some((item) => item.path === filePath)) return null;
+  const url = pathToFileURL(filePath);
+  if (url.hostname) return null;
+  try {
+    const stat = await fs.promises.stat(filePath);
+    return stat.isFile() ? url.href : null;
+  } catch {
+    return null;
+  }
+});
 ipcMain.handle('downloaded-delete', (event, payload) => {
   // 兼容旧参数（纯字符串）与新参数 { path, deleteFile }
   const filePath = typeof payload === 'string' ? payload : payload.path;

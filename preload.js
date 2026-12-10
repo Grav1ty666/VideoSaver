@@ -6,7 +6,8 @@ contextBridge.exposeInMainWorld('api', {
   browserClose: (id) => ipcRenderer.send('browser-close', id),
   browserLayout: (layout) => ipcRenderer.send('browser-layout', layout),
   browserAction: (id, action, url) => ipcRenderer.send('browser-action', id, action, url),
-  onBrowserBackdrop: (callback) => ipcRenderer.on('browser-backdrop', (_event, image) => callback(image)),
+  browserBackdropReady: (id) => ipcRenderer.send('browser-backdrop-ready', id),
+  onBrowserBackdrop: (callback) => ipcRenderer.on('browser-backdrop', (_event, image, id) => callback(image, id)),
   onBrowserTabEvent: (callback) => ipcRenderer.on('browser-tab-event', (_event, data) => callback(data)),
   onSnifferPage: (cb) => ipcRenderer.on('sniffer-page', (_event, page) => cb(page)),
   onM3u8Found: (cb) => ipcRenderer.on('m3u8-found', (e, d) => cb(d)),
@@ -27,11 +28,13 @@ contextBridge.exposeInMainWorld('api', {
   clearHistory: () => ipcRenderer.send('history-clear'),
   // 设置
   getSettings: () => ipcRenderer.invoke('settings-get'),
+  getShortcutMetadata: (url) => ipcRenderer.invoke('shortcut-metadata', url),
   saveSettings: (s) => ipcRenderer.invoke('settings-update', s),
   // 缓存
   getCacheInfo: () => ipcRenderer.invoke('cache-info'),
   clearCache: () => ipcRenderer.invoke('cache-clear'),
   // 已下载内容
+  getLocalVideo: (filePath) => ipcRenderer.invoke('downloaded-local-video', filePath),
   getDownloaded: () => ipcRenderer.invoke('downloaded-get'),
   deleteDownloaded: (p, deleteFile) => ipcRenderer.invoke('downloaded-delete', { path: p, deleteFile: !!deleteFile }),
   clearDownloaded: () => ipcRenderer.invoke('downloaded-clear'),
